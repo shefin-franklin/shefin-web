@@ -1,0 +1,26 @@
+{
+  "name": "@shefin/ui",
+  "private": true,
+  "type": "module",
+  "exports": "./src/index.tsx",
+  "dependencies": {
+    "react": "^19",
+    "react-dom": "^19",
+    "react-router-dom": "^7",
+    "lucide-react": "^0.577",
+    "@tanstack/react-query": "^5",
+    "@fontsource-variable/inter": "^5",
+    "@fontsource/jetbrains-mono": "^5",
+    "@shefin/api-client": "workspace:*",
+    "@shefin/types": "workspace:*",
+    "@shefin/auth-client": "workspace:*",
+    "tailwindcss": "^4.3",
+    "@radix-ui/react-slot": "^1",
+    "class-variance-authority": "^0.7",
+    "react-hook-form": "^7",
+    "@hookform/resolvers": "^5",
+    "zod": "^4",
+    "motion": "^12",
+    "@shefin/utils": "workspace:*"
+  }
+}

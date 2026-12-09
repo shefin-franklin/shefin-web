@@ -1,0 +1,13 @@
+node_modules/
+.env
+.env.*
+!.env.example
+dist/
+.turbo/
+coverage/
+test-results/
+playwright-report/
+*.tsbuildinfo
+*.age
+*.archive
+backups/

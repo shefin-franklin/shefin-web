@@ -1,0 +1,35 @@
+services:
+  - type: web
+    name: shefin-api
+    runtime: node
+    plan: free
+    buildCommand: corepack enable && pnpm install --prod=false --frozen-lockfile && pnpm --filter @shefin/api build
+    startCommand: pnpm --filter @shefin/api start
+    healthCheckPath: /api/v1/health
+    envVars:
+      - key: NODE_VERSION
+        value: 24.22.3
+      - key: NODE_ENV
+        value: production
+      - key: MONGODB_URI
+        sync: false
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: OTP_HASH_SECRET
+        generateValue: true
+      - key: EMAIL_MODE
+        value: production
+      - key: MAILTRAP_API_TOKEN
+        sync: false
+      - key: MAIL_FROM_ADDRESS
+        sync: false
+      - key: CONTACT_RECEIVER_EMAIL
+        sync: false
+      - key: TURNSTILE_SECRET_KEY
+        sync: false
+      - key: CLOUDINARY_CLOUD_NAME
+        sync: false
+      - key: CLOUDINARY_API_KEY
+        sync: false
+      - key: CLOUDINARY_API_SECRET
+        sync: false

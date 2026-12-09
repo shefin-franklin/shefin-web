@@ -1,0 +1,399 @@
+import { beforeAll, afterAll, describe, expect, it, vi } from 'vitest'
+import request from 'supertest'
+import { TOTP, Secret } from 'otpauth'
+import { Writable } from 'node:stream'
+import { cloud } from '../apps/api/src/cloud'
+import { drain } from '../apps/api/src/jobs'
+import { Role, Job, WorkingDraft, Audit } from '../apps/api/src/models'
+import { randomUUID } from 'node:crypto'
+import { app } from '../apps/api/src/app'
+import {
+  db,
+  Code,
+  User,
+  Session,
+  Content,
+  Application,
+  Inbox,
+  Subscriber,
+  Interaction,
+} from '../apps/api/src/models'
+import { origins, digest, seal } from '../apps/api/src/core'
+import { consume } from '../apps/api/src/auth'
+import { slugFor } from '../apps/api/src/content'
+const req = request(app),
+  addr = 'student@example.invalid',
+  pass = 'a long test passphrase',
+  mail: string[] = []
+let cookie = '',
+  root = '',
+  entry = '',
+  inquiry = '',
+  code = ''
+function write(
+  path: string,
+  site = 'auth',
+  session = cookie,
+  method: 'post' | 'patch' | 'put' | 'delete' = 'post',
+) {
+  return req[method]('/api/v1' + path)
+    .set('Origin', origins[site])
+    .set('X-Shefin-Request', '1')
+    .set('Cookie', session)
+}
+function read(path: string, site = 'portfolio', session = cookie) {
+  return req
+    .get('/api/v1' + path)
+    .set('Origin', origins[site])
+    .set('Cookie', session)
+}
+function cookieOf(r: request.Response) {
+  return String(r.headers['set-cookie']?.[0]).split(';')[0]
+}
+beforeAll(async () => {
+  const uri = process.env.TEST_MONGODB_URI || 'mongodb://127.0.0.1:27018/?directConnection=true'
+  if (!/^mongodb:\/\/(127\.0\.0\.1|localhost):\d+\//.test(uri))
+    throw Error('Tests require an isolated loopback MongoDB instance.')
+  await db.connect(uri, {
+    dbName: 'shefin_test_' + randomUUID().replaceAll('-', ''),
+    serverSelectionTimeoutMS: 4500,
+  })
+  await Promise.all(Object.values(db.models).map((m) => m.init()))
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (url, options) => {
+      if (String(url).includes('turnstile'))
+        return Response.json({
+          success: new URLSearchParams(options.body).get('response') === 'test-ok',
+        })
+      if (!String(url).includes('mailtrap.io')) throw Error('Unexpected provider')
+      mail.push(JSON.parse(options.body).text)
+      return Response.json({ success: true })
+    }),
+  )
+})
+afterAll(async () => {
+  if (db.connection.name?.startsWith('shefin_test_')) await db.connection.dropDatabase()
+  await db.disconnect()
+  vi.unstubAllGlobals()
+})
+describe.sequential('centralized platform', () => {
+  it('rejects cross-origin writes and simple browser requests', async () => {
+    await req.post('/api/v1/auth/register').send({}).expect(403)
+    await req
+      .post('/api/v1/contact')
+      .set('Origin', 'https://untrusted.example')
+      .set('X-Shefin-Request', '1')
+      .expect(403)
+    const r = await req
+      .options('/api/v1/auth/me')
+      .set('Origin', origins.blog)
+      .set('Access-Control-Request-Method', 'GET')
+    expect(r.headers['access-control-allow-origin']).toBe(origins.blog)
+  })
+  it('registers with a hashed password and purpose-bound hashed OTP', async () => {
+    await write('/auth/register')
+      .send({ name: 'Student', email: addr, password: pass, role: 'admin' })
+      .expect(200)
+    code = mail.at(-1)!.match(/\d{6}/)![0]
+    const u = await User.findOne({ email: addr })
+    expect(u?.role).toBe('user')
+    expect(u?.password.startsWith('$argon2id$')).toBe(true)
+    expect((await Code.findOne({ email: addr }))?.digest).not.toBe(code)
+    await expect(consume(addr, 'reset', code)).rejects.toThrow()
+  })
+  it('enforces resend cooldown, verifies one time and rejects reuse', async () => {
+    const n = mail.length
+    await write('/auth/resend').send({ email: addr }).expect(200)
+    expect(mail.length).toBe(n)
+    await write('/auth/verify-email').send({ email: addr, code }).expect(200)
+    await write('/auth/verify-email').send({ email: addr, code }).expect(400)
+  })
+  it('enforces maximum attempts and explicit expiration', async () => {
+    const email = 'checks@example.invalid',
+      purpose = 'verify',
+      otp = '075934',
+      base = {
+        email,
+        purpose,
+        digest: digest(email + '|' + purpose + '|' + otp, 'OTP_HASH_SECRET'),
+        attempts: 0,
+      }
+    await Code.create({ ...base, expires: new Date(Date.now() + 300000) })
+    for (let i = 0; i < 5; i++) await expect(consume(email, purpose, '111111')).rejects.toThrow()
+    await expect(consume(email, purpose, otp)).rejects.toThrow()
+    await Code.updateOne({ email }, { attempts: 0, expires: new Date(0) })
+    await expect(consume(email, purpose, otp)).rejects.toThrow()
+  })
+  it('shares one host-only session across approved apps and denies privilege escalation', async () => {
+    const r = await write('/auth/login').send({ email: addr, password: pass }).expect(200)
+    cookie = cookieOf(r)
+    expect(r.headers['set-cookie'][0]).toContain('HttpOnly')
+    expect(r.headers['set-cookie'][0]).not.toContain('Domain=')
+    for (const site of ['auth', 'portfolio', 'blog', 'admin'])
+      await read('/auth/me', site).expect(200)
+    await read('/admin/overview', 'admin').expect(403)
+    await write('/auth/profile', 'auth', cookie, 'patch').send({ role: 'admin' }).expect(400)
+    await write('/auth/password', 'blog').send({}).expect(403)
+  })
+  it('checks idle expiry and revokes sessions after a password reset', async () => {
+    const r = await write('/auth/login').send({ email: addr, password: pass })
+    const tmp = cookieOf(r)
+    await Session.updateOne({ digest: digest(tmp.split('=')[1]) }, { idle: new Date(0) })
+    await read('/auth/me', 'blog', tmp).expect(401)
+    await write('/auth/forgot-password').send({ email: addr }).expect(200)
+    await write('/auth/reset-password')
+      .send({ email: addr, password: pass, code: mail.at(-1)!.match(/\d{6}/)![0] })
+      .expect(200)
+    await read('/auth/me').expect(401)
+    cookie = cookieOf(await write('/auth/login').send({ email: addr, password: pass }).expect(200))
+  })
+  it('requires TOTP for privileged access and rejects replay', async () => {
+    const secret = new Secret({ size: 20 })
+    const u = await User.findOne({ email: addr })
+    await User.create({
+      email: 'admin@example.invalid',
+      name: 'Owner',
+      verified: true,
+      role: 'admin',
+      password: u!.password,
+      totp: seal(secret.base32),
+    })
+    const credentials = { email: 'admin@example.invalid', password: pass }
+    await write('/auth/login').send(credentials).expect(401)
+    const code = new TOTP({ secret }).generate()
+    const r = await write('/auth/login')
+      .send({ ...credentials, code })
+      .expect(200)
+    root = cookieOf(r)
+    await write('/auth/login')
+      .send({ ...credentials, code })
+      .expect(401)
+    await read('/admin/overview', 'admin', root).expect(200)
+  })
+  it('creates a private draft and issues a scoped preview', async () => {
+    const r = await write('/admin/content/posts', 'admin', root)
+      .send({ title: 'First note', body: 'A note.', status: 'draft' })
+      .expect(200)
+    entry = r.body.data._id
+    await read('/content/posts/first-note').expect(404)
+    const t = await write('/admin/content/posts/' + entry + '/preview', 'admin', root).expect(200)
+    await read('/preview/' + t.body.data).expect(200)
+    await read('/preview/' + t.body.data + 'a').expect(404)
+  })
+  it('publishes by timestamp and preserves historical slugs', async () => {
+    const payload = {
+      title: 'Renamed',
+      slug: 'renamed',
+      body: 'New text',
+      status: 'scheduled',
+      publishAt: new Date(Date.now() + 3600000),
+    }
+    await write('/admin/content/posts/' + entry, 'admin', root, 'put')
+      .send(payload)
+      .expect(200)
+    await read('/content/posts/renamed').expect(404)
+    await Content.updateOne({ _id: entry }, { publishAt: new Date(0) })
+    await read('/content/posts/renamed').expect(200)
+    await read('/content/posts/first-note').expect(301)
+    await write('/admin/content/posts', 'admin', root)
+      .send({ title: 'Collision', slug: 'first-note' })
+      .expect(409)
+    expect(slugFor('  A New—Note! ')).toBe('a-new-note')
+    expect(() => slugFor('admin')).toThrow()
+    await read('/admin/content/posts/' + entry + '/revisions', 'admin', root).expect(200)
+  })
+  it('moderates comments and deduplicates bookmarks and reactions', async () => {
+    await write('/posts/' + entry + '/comments', 'blog')
+      .send({ body: 'A question' })
+      .expect(200)
+    expect((await read('/posts/' + entry + '/comments')).body.data).toHaveLength(0)
+    const r = await read('/admin/comments', 'admin', root)
+    await write('/admin/comments/' + r.body.data[0]._id, 'admin', root, 'patch')
+      .send({ status: 'approved' })
+      .expect(200)
+    expect((await read('/posts/' + entry + '/comments')).body.data).toHaveLength(1)
+    for (const kind of ['bookmark', 'like'])
+      for (let i = 0; i < 2; i++)
+        await write('/posts/' + entry + '/' + kind, 'blog', cookie, 'put')
+          .send({ enabled: true })
+          .expect(200)
+    expect(await Interaction.countDocuments()).toBe(2)
+  })
+  it('rejects untrusted upload types and unauthorized uploads', async () => {
+    await write('/admin/media', 'admin').expect(403)
+    await write('/admin/media', 'admin', root)
+      .attach('file', Buffer.from('plain text'), 'file.png')
+      .expect(400)
+  })
+  it('stores valid inquiries, rejects failed Turnstile and manages inbox', async () => {
+    const m = {
+      name: 'Visitor',
+      email: addr,
+      subject: 'Hello',
+      message: 'Hello there.',
+      category: 'General',
+    }
+    await write('/contact', 'portfolio')
+      .send({ ...m, token: 'bad' })
+      .expect(400)
+    await write('/contact', 'portfolio')
+      .send({ ...m, token: 'test-ok' })
+      .expect(200)
+    inquiry = (await Inbox.findOne())!.id
+    await write('/admin/inbox/' + inquiry, 'admin', root, 'patch')
+      .send({ status: 'archived' })
+      .expect(200)
+    expect((await Inbox.findById(inquiry))?.status).toBe('archived')
+  })
+  it('uses double opt-in and supports one-click destination confirmation', async () => {
+    await write('/newsletter', 'blog').send({ email: addr }).expect(200)
+    const t = mail.at(-1)!.split('token=')[1]
+    await write('/newsletter/verify', 'blog').send({ token: t }).expect(200)
+    expect((await Subscriber.findOne())?.active).toBe(true)
+    const unsub = mail.at(-1)!.split('token=')[1]
+    await write('/newsletter/unsubscribe', 'blog').send({ token: unsub }).expect(200)
+    expect(await Subscriber.countDocuments()).toBe(0)
+  })
+  it('uses the signed provider upload path and saves returned metadata', async () => {
+    vi.stubEnv('CLOUDINARY_API_SECRET', 'test-only')
+    const spy = vi.spyOn(cloud.uploader, 'upload_stream').mockImplementation(
+      ((_opts: unknown, done: (e: null, r: unknown) => void) =>
+        new Writable({
+          write(_b, _e, cb) {
+            cb()
+          },
+          final(cb) {
+            done(null, {
+              public_id: 'test/id',
+              secure_url: 'https://example.invalid/image.png',
+              bytes: 8,
+            })
+            cb()
+          },
+        })) as typeof cloud.uploader.upload_stream,
+    )
+    try {
+      const r = await write('/admin/media', 'admin', root)
+        .attach('file', Buffer.from('89504e470d0a1a0a', 'hex'), 'test.png')
+        .expect(200)
+      expect(r.body.data.folder).toBe('shared')
+      expect(spy).toHaveBeenCalledOnce()
+    } finally {
+      spy.mockRestore()
+      vi.unstubAllEnvs()
+    }
+  })
+  it('protects working drafts, supports bulk status and checks stale editor versions', async () => {
+    await write('/admin/content/posts/working/new', 'admin', root, 'put')
+      .send({ title: 'Autosaved', body: 'Draft text' })
+      .expect(200)
+    expect(await WorkingDraft.countDocuments()).toBe(1)
+    await read('/admin/content/posts/working/new', 'admin', cookie).expect(403)
+    await write('/admin/content/posts/' + entry, 'admin', root, 'put')
+      .set('If-Match', '-1')
+      .send({ title: 'Stale' })
+      .expect(409)
+    await write('/admin/content/posts/bulk', 'admin', root)
+      .send({ ids: [entry], status: 'published' })
+      .expect(200)
+    expect(await Audit.exists({ action: 'bulk.posts' })).toBeTruthy()
+  })
+  it('isolates custom roles, rejects unscoped grants and protects bootstrap admins', async () => {
+    await write('/admin/roles/custom-metrics', 'admin', root, 'put')
+      .send({ name: 'Analyst', permissions: ['analytics:read'] })
+      .expect(200)
+    expect(await Role.exists({ slug: 'custom-metrics' })).toBeTruthy()
+    const u = await User.findOne({ email: addr })
+    await write('/admin/assignments/' + u!.id, 'admin', root, 'put')
+      .send({ app: 'global', role: 'custom-metrics' })
+      .expect(400)
+    const owner = await User.findOne({ role: 'admin' })
+    await write('/admin/users/' + owner!.id, 'admin', root, 'patch')
+      .send({ suspended: true })
+      .expect(403)
+    await write('/admin/assignments/' + owner!.id, 'admin', root, 'put')
+      .send({ app: 'global', role: 'user' })
+      .expect(403)
+  })
+  it('deduplicates scheduled notifications and skips unsubscribed recipients', async () => {
+    const post = await Content.findById(entry)
+    await Job.deleteMany({ kind: { $ne: 'publication' } })
+    await Job.updateMany({ kind: 'publication' }, { due: new Date(0), status: 'pending' })
+    const sub = await Subscriber.create({
+      email: 'notice@example.invalid',
+      active: true,
+      createdAt: new Date(0),
+    })
+    const opened = mail.length
+    await drain()
+    await drain()
+    expect(await Job.countDocuments({ key: 'notice:' + post!.id + ':' + sub.id })).toBe(1)
+    expect(mail.slice(opened).filter((x) => x.includes('/posts/renamed'))).toHaveLength(1)
+    await drain()
+    expect(mail.slice(opened).filter((x) => x.includes('/posts/renamed'))).toHaveLength(1)
+    await sub.deleteOne()
+  })
+  it('keeps one winner when a valid verification code is consumed concurrently', async () => {
+    const email = 'atomic@example.invalid',
+      purpose = 'verify',
+      otp = '998811'
+    await Code.create({
+      email,
+      purpose,
+      digest: digest(email + '|' + purpose + '|' + otp, 'OTP_HASH_SECRET'),
+      attempts: 0,
+      expires: new Date(Date.now() + 60000),
+    })
+    const r = await Promise.allSettled([consume(email, purpose, otp), consume(email, purpose, otp)])
+    expect(r.filter((x) => x.status === 'fulfilled')).toHaveLength(1)
+  })
+  it('limits authors to their own drafts and reserves publishing for editors', async () => {
+    const u = await User.findOne({ email: addr }),
+      secret = new Secret({ size: 20 })
+    await User.create({
+      name: 'Writer',
+      email: 'writer@example.invalid',
+      role: 'author',
+      verified: true,
+      password: u!.password,
+      totp: seal(secret.base32),
+    })
+    const r = await write('/auth/login')
+        .send({
+          email: 'writer@example.invalid',
+          password: pass,
+          code: new TOTP({ secret }).generate(),
+        })
+        .expect(200),
+      author = cookieOf(r)
+    const saved = await write('/admin/content/posts', 'admin', author)
+      .send({ title: 'Private author draft' })
+      .expect(200)
+    const items = (await read('/admin/content/posts', 'admin', author)).body.data
+    expect(items.map((d: { _id: string }) => d._id)).toEqual([saved.body.data._id])
+    await write('/admin/content/posts/' + saved.body.data._id, 'admin', author, 'put')
+      .send({ title: 'Unauthorized publication', status: 'published' })
+      .expect(403)
+    await write('/admin/content/posts/' + entry, 'admin', author, 'put')
+      .send({ title: 'Other author' })
+      .expect(403)
+    await read('/admin/content/projects', 'admin', author).expect(403)
+  })
+  it('isolates future app scopes and revokes individual sessions', async () => {
+    await Application.create({ slug: 'notes', name: 'Notes', origin: 'https://notes.shefin.dev' })
+    await req
+      .get('/api/v1/auth/me')
+      .set('Origin', 'https://notes.shefin.dev')
+      .set('Cookie', cookie)
+      .expect(200)
+    await req
+      .get('/api/v1/admin/inbox')
+      .set('Origin', 'https://notes.shefin.dev')
+      .set('Cookie', root)
+      .expect(403)
+    const sessions = await read('/auth/sessions', 'auth')
+    await write('/auth/sessions/' + sessions.body.data[0]._id, 'auth', cookie, 'delete').expect(200)
+    await read('/auth/me').expect(401)
+  })
+})

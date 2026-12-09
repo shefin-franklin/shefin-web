@@ -1,0 +1,35 @@
+import { test, expect } from '@playwright/test'
+import { TOTP, Secret } from 'otpauth'
+test('privileged SSO, editor, publication and real public article', async ({ page }, info) => {
+  const device = info.project.name,
+    title = 'Published from ' + device
+  await page.goto('http://localhost:5276')
+  await page.getByLabel('Email address').fill(device + '@example.invalid')
+  await page.getByLabel('Password', { exact: true }).fill('ephemeral test fixture login')
+  await page
+    .getByLabel(/Authenticator or recovery/)
+    .fill(new TOTP({ secret: Secret.fromUTF8('temporary test fixture seed') }).generate())
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Workspace' })).toBeVisible()
+  await page.getByRole('complementary').getByRole('link', { name: 'posts', exact: true }).click()
+  await page.getByRole('button', { name: 'Create entry' }).click()
+  await page.getByLabel('Title', { exact: true }).fill(title)
+  await page.getByLabel('Summary', { exact: true }).fill('A test of the publishing workflow.')
+  await page.locator('.tiptap').fill('A live article from the integration test.')
+  await page.getByLabel('Publication state').selectOption('published')
+  await page.getByRole('button', { name: 'Save entry' }).click()
+  await expect(
+    page
+      .locator('.listitem')
+      .filter({ hasText: title })
+      .getByRole('button', { name: 'Edit', exact: true }),
+  ).toBeVisible()
+  await page.goto('http://localhost:5274/posts/published-from-' + device)
+  await expect(page.getByRole('heading', { name: title })).toBeVisible()
+  await expect(page.getByText('A live article from the integration test.')).toBeVisible()
+  await page.getByRole('button', { name: 'bookmark', exact: true }).click()
+  await expect(page.getByRole('button', { name: 'Remove bookmark' })).toBeVisible()
+  if (device === 'mobile') await page.getByRole('button', { name: 'Toggle menu' }).click()
+  await page.getByRole('link', { name: 'Bookmarks', exact: true }).click()
+  await expect(page.getByRole('link').filter({ hasText: title })).toBeVisible()
+})

@@ -1,0 +1,57 @@
+{
+  "name": "shefin-dev",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.30.2",
+  "scripts": {
+    "dev": "turbo dev",
+    "build": "turbo build",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "test:e2e": "playwright test",
+    "bootstrap": "tsx --env-file=.env apps/api/src/bootstrap.ts",
+    "prepare": "husky",
+    "format": "prettier --write .",
+    "seed": "tsx --env-file=.env infrastructure/scripts/seed.ts",
+    "migrate": "tsx --env-file=.env infrastructure/scripts/migrate.ts"
+  },
+  "devDependencies": {
+    "typescript": "~5.9.3",
+    "turbo": "^2.6.0",
+    "vitest": "^4.0.0",
+    "tsx": "^4.20.0",
+    "eslint": "^9.39.0",
+    "typescript-eslint": "^8.46.0",
+    "prettier": "^3.6.0",
+    "supertest": "^7.1.0",
+    "@playwright/test": "^1.56.0",
+    "@types/supertest": "^6",
+    "@types/node": "^24",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "@types/express": "^5",
+    "@types/cookie-parser": "^1",
+    "@types/cors": "^2",
+    "@types/compression": "^1",
+    "@types/multer": "^2",
+    "@types/sanitize-html": "^2",
+    "vite": "^7.3.0",
+    "@vitejs/plugin-react": "^5",
+    "@cloudflare/workers-types": "^4",
+    "husky": "^9",
+    "lint-staged": "^16",
+    "@tailwindcss/vite": "^4.3",
+    "tailwindcss": "^4.3",
+    "@types/swagger-ui-express": "^4",
+    "argon2": "^0.44",
+    "otpauth": "^9"
+  },
+  "lint-staged": {
+    "*.{ts,tsx}": [
+      "eslint --fix",
+      "prettier --write"
+    ],
+    "*.{md,json,yml,yaml}": "prettier --write"
+  }
+}

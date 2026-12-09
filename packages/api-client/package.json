@@ -1,0 +1,9 @@
+{
+  "name": "@shefin/api-client",
+  "private": true,
+  "type": "module",
+  "exports": "./src/index.ts",
+  "dependencies": {
+    "@shefin/types": "workspace:*"
+  }
+}

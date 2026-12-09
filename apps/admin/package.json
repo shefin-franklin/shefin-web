@@ -1,0 +1,33 @@
+{
+  "name": "@shefin/admin",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 0.0.0.0",
+    "build": "vite build"
+  },
+  "dependencies": {
+    "react": "^19",
+    "react-dom": "^19",
+    "react-router-dom": "^7",
+    "lucide-react": "^0.577",
+    "@tanstack/react-query": "^5",
+    "@fontsource-variable/inter": "^5",
+    "@fontsource/jetbrains-mono": "^5",
+    "@shefin/api-client": "workspace:*",
+    "@shefin/types": "workspace:*",
+    "@shefin/auth-client": "workspace:*",
+    "@shefin/ui": "workspace:*",
+    "@shefin/config": "workspace:*",
+    "@shefin/utils": "workspace:*",
+    "dompurify": "^3",
+    "marked": "^17",
+    "@tiptap/react": "^3",
+    "@tiptap/starter-kit": "^3",
+    "@tiptap/markdown": "^3",
+    "recharts": "^3",
+    "@tiptap/extension-table": "^3",
+    "@tiptap/extension-image": "^3",
+    "@tiptap/extension-list": "^3"
+  }
+}
