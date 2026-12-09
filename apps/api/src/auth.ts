@@ -124,13 +124,6 @@ auth.post('/verify-email', async (req, res) => {
   await consume(v.email, 'verify', v.code)
   const u = await User.findOneAndUpdate({ email: v.email }, { verified: true })
   if (u)
-   console.log(
-      'welcome:' + u.id,
-      u.email,
-      'Welcome to Shefin.dev',
-      'Your email address is verified. You can now sign in.',
-      'welcome',
-    )
     await systemMail(
       'welcome:' + u.id,
       u.email,
