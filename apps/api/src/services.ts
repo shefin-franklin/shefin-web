@@ -131,23 +131,66 @@ services.get('/admin/overview', async (_req, res) => {
     views: views[0]?.n || 0,
   })
 })
+const inquiryStatus = z.enum(['unread', 'read', 'archived', 'starred', 'spam'])
 services.get('/admin/inbox', async (_req, res) =>
-  ok(res, await Inbox.find().sort({ createdAt: -1 }).limit(100)),
+  ok(res, await Inbox.find().sort({ createdAt: -1, _id: -1 }).limit(100)),
 )
+services.get('/admin/inbox/search', async (req, res) => {
+  const { q, status, category, page } = z
+    .object({
+      q: z.string().trim().max(120).default(''),
+      status: inquiryStatus.optional(),
+      category: z.string().trim().max(60).default(''),
+      page: z.coerce.number().int().min(1).max(100000).default(1),
+    })
+    .parse(req.query)
+  const match = new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i')
+  const filter = {
+    ...(status ? { status } : {}),
+    ...(category ? { category } : {}),
+    ...(q
+      ? { $or: [{ name: match }, { email: match }, { subject: match }, { message: match }] }
+      : {}),
+  }
+  const rows = await Inbox.find(filter)
+    .sort({ createdAt: -1, _id: -1 })
+    .skip((page - 1) * 25)
+    .limit(26)
+    .lean()
+  ok(res, { items: rows.slice(0, 25), more: rows.length > 25 })
+})
 services.patch('/admin/inbox/:id', async (req, res) => {
-  ok(
-    res,
-    await Inbox.findByIdAndUpdate(
-      req.params.id,
-      z
-        .object({
-          status: z.enum(['unread', 'read', 'archived', 'starred', 'spam']),
-          notes: z.string().max(4000).optional(),
-        })
-        .parse(req.body),
-      { returnDocument: 'after' },
-    ),
+  const changes = z
+    .object({ status: inquiryStatus.optional(), notes: z.string().max(4000).optional() })
+    .strict()
+    .refine((v) => Object.keys(v).length > 0)
+    .parse(req.body)
+  const version = z
+    .string()
+    .regex(/^(0|[1-9][0-9]*)$/)
+    .transform(Number)
+    .optional()
+    .parse(req.get('if-match'))
+  const query = {
+    _id: req.params.id,
+    ...(version === 0
+      ? { $or: [{ __v: 0 }, { __v: { $exists: false } }] }
+      : version === undefined
+        ? {}
+        : { __v: version }),
+  }
+  const updated = await Inbox.findOneAndUpdate(
+    query,
+    { $set: changes, $inc: { __v: 1 } },
+    { returnDocument: 'after' },
   )
+  if (!updated) {
+    if (version !== undefined && (await Inbox.exists({ _id: req.params.id })))
+      fail(409, 'Another administrator updated this inquiry. Refresh the inbox before saving.')
+    fail(404, 'Inquiry unavailable.')
+  }
+  await record(res.locals.actor._id, 'inbox.update', updated.id)
+  ok(res, updated)
 })
 services.post('/admin/inbox/:id/reply', async (req, res) => {
   const m = await Inbox.findById(req.params.id)

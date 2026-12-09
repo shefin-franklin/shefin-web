@@ -380,6 +380,59 @@ describe.sequential('centralized platform', () => {
       .expect(403)
     await read('/admin/content/projects', 'admin', author).expect(403)
   })
+  it('finds older inquiries, preserves notes on status edits and detects concurrent updates', async () => {
+    await Inbox.insertMany(
+      Array.from({ length: 105 }, (_, n) => ({
+        name: 'Contact fixture',
+        email: 'visitor@example.invalid',
+        subject: 'Case [+] ' + n,
+        category: 'General',
+        message: 'Discussion of typography',
+        status: 'unread',
+        notes: 'Keep this note.',
+      })),
+    )
+    const path =
+      '/admin/inbox/search?q=' + encodeURIComponent('[+]') + '&category=General&status=unread&page='
+    const first = (await read(path + '1', 'admin', root).expect(200)).body.data
+    const last = (await read(path + '5', 'admin', root).expect(200)).body.data
+    expect(first.items).toHaveLength(25)
+    expect(first.more).toBe(true)
+    expect(last.items).toHaveLength(5)
+    expect(last.more).toBe(false)
+    const item = last.items[0],
+      url = '/admin/inbox/' + item._id
+    const updated = (
+      await write(url, 'admin', root, 'patch')
+        .set('If-Match', String(item.__v))
+        .send({ status: 'read' })
+        .expect(200)
+    ).body.data
+    expect(updated.notes).toBe('Keep this note.')
+    await write(url, 'admin', root, 'patch')
+      .set('If-Match', String(item.__v))
+      .send({ notes: 'Stale edit' })
+      .expect(409)
+    await write(url, 'admin', root, 'patch')
+      .set('If-Match', String(updated.__v))
+      .send({ notes: '' })
+      .expect(200)
+    expect((await Inbox.findById(item._id))?.status).toBe('read')
+    const imported = await Inbox.collection.insertOne({
+      subject: 'Imported inquiry',
+      status: 'unread',
+    })
+    await write('/admin/inbox/' + imported.insertedId, 'admin', root, 'patch')
+      .set('If-Match', '0')
+      .send({ notes: 'Reviewed' })
+      .expect(200)
+    await write('/admin/inbox/' + imported.insertedId, 'admin', root, 'patch')
+      .set('If-Match', '0')
+      .send({ notes: 'Stale' })
+      .expect(409)
+    await read(path + '1', 'admin', cookie).expect(403)
+    await read('/admin/inbox/search?page=-2', 'admin', root).expect(400)
+  })
   it('searches and pages the account directory without exposing credential fields', async () => {
     await User.insertMany(
       Array.from({ length: 103 }, (_, i) => ({

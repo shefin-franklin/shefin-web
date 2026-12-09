@@ -1,10 +1,11 @@
+import { Inbox } from './Inbox'
 import { UserDirectory } from './UserDirectory'
 import { useEffect, useState, lazy, Suspense } from 'react'
 import { NavLink, Routes, Route, useParams } from 'react-router-dom'
 import { api } from '@shefin/api-client'
 import { loginLink } from '@shefin/auth-client'
 import { Form, Field, Feedback, Title, Empty, useData, NotFound } from '@shefin/ui'
-import type { Entry, Identity, Inquiry } from '@shefin/types'
+import type { Entry, Identity } from '@shefin/types'
 const MediaLibrary = lazy(() => import('./MediaLibrary'))
 const Editor = lazy(() => import('./Editor').then((m) => ({ default: m.Editor })))
 const Analytics = lazy(() => import('./System').then((m) => ({ default: m.Analytics }))),
@@ -191,46 +192,6 @@ function Entries({ kind }: { kind: string }) {
           Next
         </button>
       </div>
-    </>
-  )
-}
-function Inbox() {
-  const q = useData<Inquiry[]>('/admin/inbox')
-  return (
-    <>
-      <h2>Contact inbox</h2>
-      {q.data?.map((m) => (
-        <details key={m._id} className="panel">
-          <summary>
-            {m.subject} · {m.status}
-          </summary>
-          <p>
-            {m.name} · {m.email}
-          </p>
-          <p>{m.message}</p>
-          <Form
-            after={q.refetch}
-            submit={(d) => api('/admin/inbox/' + m._id, 'PATCH', Object.fromEntries(d))}
-          >
-            <label>
-              Status
-              <select name="status" defaultValue={m.status}>
-                {['read', 'unread', 'archived', 'spam', 'starred'].map((s) => (
-                  <option key={s}>{s}</option>
-                ))}
-              </select>
-            </label>
-            <Field name="notes" label="Internal notes" required={false} />
-          </Form>
-          <Form
-            label="Send reply"
-            submit={(d) => api('/admin/inbox/' + m._id + '/reply', 'POST', Object.fromEntries(d))}
-          >
-            <Field name="message" label="Reply" type="textarea" />
-          </Form>
-        </details>
-      ))}
-      {!q.data?.length && <Empty>{q.error ? q.error.message : 'Your inbox is empty.'}</Empty>}
     </>
   )
 }

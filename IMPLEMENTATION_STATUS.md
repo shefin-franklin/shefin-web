@@ -7,7 +7,7 @@ The implementation was built in the empty shefin-web repository. The local test 
 | Check                            | Outcome                                                                                                              |
 | -------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
 | TypeScript and ESLint            | Passed across the workspace                                                                                          |
-| Unit, integration and edge tests | 24 passed                                                                                                            |
+| Unit, integration and edge tests | 25 passed                                                                                                            |
 | Browser tests                    | 8 passed across desktop and mobile viewports                                                                         |
 | Production builds                | Portfolio, blog, auth, admin and API built successfully                                                              |
 | Production dependency audit      | No known advisories reported by pnpm at verification                                                                 |
@@ -37,7 +37,7 @@ The implementation was built in the empty shefin-web repository. The local test 
 
 - Live Atlas, Mailtrap, Cloudinary, Turnstile, Cloudflare Pages, Render and custom domains have not been provisioned or verified. No external credentials or owner résumé were supplied. Provider-controlled quotas, deliverability, DNS, TLS and actual charges remain deployment checks.
 - CI is configured. The automated checks above ran locally. Restore the encrypted backup into an isolated account-owned database as part of the release rehearsal.
-- Common administrator views use bounded lists. Content browsing and the admin account directory support pagination. Full-inventory exports beyond the documented limits use the database backup workflow.
+- Common administrator views use bounded lists. Content browsing, the contact inbox and the admin account directory support pagination. Full-inventory exports beyond the documented limits use the database backup workflow.
 - Media upload progress is per file. Replacing an asset requires uploading its successor and changing references.
 - Optional third-party OAuth, passwordless sign-in, category following and a distributed Redis rate-limit store are not configured. The supplied deployment targets a single API instance.
 - The production editor is lazy-loaded. Its bundled editing libraries exceed Vite’s default 500 kB uncompressed chunk advisory.

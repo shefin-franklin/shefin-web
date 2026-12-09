@@ -12,7 +12,7 @@ Object.assign(process.env, {
   ADMIN_URL: 'http://localhost:5276',
   LOG_LEVEL: 'silent',
 })
-const { db, User } = await import('../../apps/api/src/models')
+const { db, User, Inbox } = await import('../../apps/api/src/models')
 const uri = process.env.TEST_MONGODB_URI || 'mongodb://127.0.0.1:27018/?directConnection=true'
 if (!/^mongodb:\/\/(127\.0\.0\.1|localhost):\d+\//.test(uri))
   throw Error('Use an isolated loopback MongoDB instance.')
@@ -30,6 +30,16 @@ for (const device of ['desktop', 'mobile'])
     role: 'admin',
     totp: seal(Secret.fromUTF8('temporary test fixture seed').base32),
   })
+await Inbox.insertMany(
+  ['desktop', 'mobile'].map((device) => ({
+    subject: 'Typography ' + device,
+    category: 'General',
+    name: 'Test visitor',
+    email: device + '@example.invalid',
+    message: 'Review the new type size.',
+    notes: 'Saved internal note.',
+  })),
+)
 const server = app.listen(5100, '127.0.0.1')
 for (const sig of ['SIGTERM', 'SIGINT'])
   process.once(sig, () =>

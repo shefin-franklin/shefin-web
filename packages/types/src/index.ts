@@ -33,6 +33,9 @@ export interface Identity {
   newsletter?: boolean
 }
 export interface Inquiry {
+  __v: number
+  category?: string
+  notes?: string
   _id: string
   name: string
   email: string

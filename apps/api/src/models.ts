@@ -123,7 +123,7 @@ export const Inbox = model(
       notes: String,
     },
     { timestamps: true },
-  ),
+  ).index({ createdAt: -1, _id: -1 }),
 )
 export const Subscriber = model(
   'Subscriber',

@@ -43,4 +43,16 @@ test('privileged SSO, editor, publication and real public article', async ({ pag
   await expect(
     page.getByRole('combobox', { name: 'Account', exact: true }).locator('option'),
   ).toHaveCount(2)
+  await page.goto('http://localhost:5276/inbox')
+  await page.getByRole('searchbox', { name: 'Search inquiries' }).fill('Typography ' + device)
+  await page.getByRole('button', { name: 'Apply filters' }).click()
+  await expect(page.locator('summary')).toHaveCount(1)
+  await page.locator('summary').click()
+  await expect(page.getByLabel('Internal notes')).toHaveValue('Saved internal note.')
+  await page.getByRole('combobox', { name: 'Status', exact: true }).selectOption('archived')
+  await page.getByRole('button', { name: 'Save changes' }).click()
+  await expect(page.locator('summary')).toHaveText('Typography ' + device + ' · archived')
+  await page.reload()
+  await page.locator('summary').click()
+  await expect(page.getByLabel('Internal notes')).toHaveValue('Saved internal note.')
 })
