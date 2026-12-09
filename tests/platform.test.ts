@@ -617,6 +617,31 @@ describe.sequential('centralized platform', () => {
     await Content.updateOne({ _id: doc._id }, { $unset: { body: 1 } })
     await write(base, 'admin', root, 'delete').send({ confirm: 'DELETE' }).expect(409)
   })
+  it('includes every public project in the sitemap after crossing the page boundary', async () => {
+    const path = '/feed/portfolio'
+    expect((await read(path)).text).toContain('<urlset')
+    await Content.insertMany(
+      Array.from({ length: 1003 }, (_, i) => {
+        const slug = 'sitemap-fixture-' + i
+        return {
+          slug,
+          aliases: [slug],
+          title: slug,
+          kind: 'projects',
+          status: i === 1002 ? 'draft' : i === 1001 ? 'scheduled' : 'published',
+          publishAt: i === 1001 ? new Date(Date.now() + 86400000) : new Date(),
+        }
+      }),
+    )
+    const index = await read(path).expect(200)
+    expect(index.text).toContain(origins.portfolio + '/sitemap-2.xml')
+    const pages = await Promise.all([1, 2].map((n) => read(path + '?page=' + n).expect(200)))
+    const all = pages.map((r) => r.text).join('')
+    const ids = Array.from(all.matchAll(/sitemap-fixture-(\d+)<\/loc>/g), (m) => Number(m[1]))
+    expect(ids).toEqual(Array.from({ length: 1001 }, (_, i) => i))
+    await read(path + '?page=3').expect(404)
+    expect((await read(path + '?format=rss')).text.match(/<item>/g)).toHaveLength(50)
+  })
   it('isolates future app scopes and revokes individual sessions', async () => {
     await Application.create({ slug: 'notes', name: 'Notes', origin: 'https://notes.shefin.dev' })
     await req

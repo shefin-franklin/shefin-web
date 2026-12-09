@@ -13,9 +13,10 @@ import { accounts } from './accounts.js'
 import { mountDocs } from './api-docs.js'
 import { media } from './media.js'
 import { auth } from './auth.js'
-import { content, manage, visible, canonical } from './content.js'
+import { feeds } from './feeds.js'
+import { content, manage } from './content.js'
 import { services } from './services.js'
-import { db, Content } from './models.js'
+import { db } from './models.js'
 import { admin, trusted, limit, fail, origins } from './core.js'
 export const log = pino({ level: process.env.LOG_LEVEL || 'info' })
 export const app = express()
@@ -88,49 +89,7 @@ app.use('/api/v1', accounts)
 app.use('/api/v1', extra)
 app.use('/api/v1/admin', manage)
 app.use('/api/v1', services)
-const xml = (s: string) =>
-  s
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;')
-app.get('/api/v1/feed/:site', async (req, res) => {
-  const blog = req.params.site === 'blog',
-    rss = req.query.format === 'rss',
-    home = blog ? origins.blog : origins.portfolio
-  const rows = await Content.find({ kind: blog ? 'posts' : 'projects', ...visible() })
-    .select('title slug kind summary updatedAt')
-    .sort({ updatedAt: -1 })
-    .limit(rss ? 50 : 1000)
-  res
-    .type('application/xml')
-    .send(
-      rss
-        ? '<rss version="2.0"><channel><title>Shefin.dev Journal</title><link>' +
-            home +
-            '</link><description>Articles from Shefin.dev</description>' +
-            rows
-              .map(
-                (d) =>
-                  '<item><title>' +
-                  xml(d.title) +
-                  '</title><link>' +
-                  canonical(d.kind, d.slug) +
-                  '</link><guid>' +
-                  canonical(d.kind, d.slug) +
-                  '</guid><description>' +
-                  xml(d.summary || '') +
-                  '</description></item>',
-              )
-              .join('') +
-            '</channel></rss>'
-        : '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>' +
-            home +
-            '/</loc></url>' +
-            rows.map((d) => '<url><loc>' + canonical(d.kind, d.slug) + '</loc></url>').join('') +
-            '</urlset>',
-    )
-})
+app.use('/api/v1/feed', feeds)
 app.use(() => fail(404, 'Endpoint unavailable.'))
 app.use(((e, req, res, next) => {
   if (res.headersSent) return next(e)

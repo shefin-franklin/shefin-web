@@ -61,6 +61,6 @@ Cloudflare’s published Free Pages table lists 500 builds per month, one concur
 
 ### Search and launch verification
 
-Verify a domain property in Google Search Console using its generated TXT record. Submit https://www.shefin.dev/sitemap.xml and https://blog.shefin.dev/sitemap.xml. The journal also exposes /rss.xml. Fetch a published article with JavaScript disabled and inspect its title, canonical URL, Open Graph tags, structured data and visible text. Rename it and verify the old path sends HTTP 301. Check a draft returns 404, a revoked preview expires, and admin/account responses carry noindex.
+Verify a domain property in Google Search Console using its generated TXT record. Submit https://www.shefin.dev/sitemap.xml and https://blog.shefin.dev/sitemap.xml. Each sitemap lists public entries directly through 1,000 posts or projects. Larger sites return a sitemap index linking numbered XML files on the same domain. The journal also exposes /rss.xml. Fetch a published article with JavaScript disabled and inspect its title, canonical URL, Open Graph tags, structured data and visible text. Rename it and verify the old path sends HTTP 301. Check a draft returns 404, a revoked preview expires, and admin/account responses carry noindex.
 
 Before announcing the site, exercise registration, password reset, cross-subdomain login, admin MFA, one contact submission, one image upload, one publication and a subscribed email with owner-controlled test accounts. Review provider dashboards for actual usage and confirm billing remains on free plans.

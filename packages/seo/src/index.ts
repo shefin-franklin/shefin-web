@@ -18,14 +18,37 @@ export function renderSite(site: 'portfolio' | 'blog') {
       base = (env.API_URL || 'https://api.shefin.dev/api/v1').replace(/\/$/, ''),
       blog = site === 'blog',
       home = 'https://' + (blog ? 'blog' : 'www') + '.shefin.dev'
-    if (path === '/rss.xml' || path === '/sitemap.xml') {
-      const r = await fetch(base + '/feed/' + site + (path === '/rss.xml' ? '?format=rss' : ''))
-      return new Response(r.body, {
-        status: r.status,
-        headers: { 'Content-Type': 'application/xml', 'Cache-Control': 'public,max-age=60' },
+    if (!['GET', 'HEAD'].includes(request.method)) return next()
+    const sitemapPage = /^\/sitemap-([1-9]\d{0,4})\.xml$/.exec(path)
+    if (path === '/rss.xml' || path === '/sitemap.xml' || sitemapPage) {
+      const query = sitemapPage
+        ? '?page=' + sitemapPage[1]
+        : path === '/rss.xml'
+          ? '?format=rss'
+          : ''
+      try {
+        const r = await fetch(base + '/feed/' + site + query, {
+          method: request.method,
+          signal: AbortSignal.timeout(10000),
+        })
+        if (r.ok)
+          return new Response(request.method === 'HEAD' ? null : r.body, {
+            headers: {
+              'Content-Type': 'application/xml; charset=utf-8',
+              'Cache-Control': 'public,max-age=60',
+            },
+          })
+        if (r.status === 404 || r.status === 400)
+          return new Response(null, { status: 404, headers: { 'Cache-Control': 'no-store' } })
+      } catch {
+        /* Let crawlers retry an unavailable origin. */
+      }
+      return new Response(null, {
+        status: 503,
+        headers: { 'Retry-After': '30', 'Cache-Control': 'no-store' },
       })
     }
-    if (path.includes('.') || !['GET', 'HEAD'].includes(request.method)) return next()
+    if (path.includes('.')) return next()
     const resp = await env.ASSETS.fetch(
         new Request(new URL('/index.html', url), { method: 'GET' }),
       ),
