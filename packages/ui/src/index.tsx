@@ -53,8 +53,8 @@ const menus = {
 }
 export function Brand() {
   return (
-    <a className="brand" href={origins.portfolio} aria-label="Shefin.dev home">
-      <span className="brandmark">
+    <a className="brand" href={origins.portfolio}>
+      <span className="brandmark" aria-hidden="true">
         s<span>/</span>
       </span>
       shefin<span className="branddev">.dev</span>
@@ -86,7 +86,7 @@ function Layout({ site, children }: { site: Site; children: ReactNode }) {
   useEffect(() => {
     if (site === 'portfolio' || site === 'blog') {
       const group = pathname.split('/')[1]
-      if (['preview', 'newsletter', 'bookmarks'].includes(group)) return
+      if (['preview', 'newsletter', 'bookmarks', 'following'].includes(group)) return
       const host = document.referrer ? new URL(document.referrer).hostname : ''
       const source = !host
         ? 'direct'

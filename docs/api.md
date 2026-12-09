@@ -28,3 +28,7 @@ GET /admin/export/{kind} accepts content, inbox or subscribers. The default resp
 ### Media references
 
 `GET /admin/media/{id}/usage?page=1` returns up to 25 editable entries and a `more` flag. `POST /admin/media/{id}/replace` accepts `entry` (content ID), `version` (the listed entry’s `__v`) and `replacementUrl` (an existing library URL). Both operations require media management. The entry also requires its corresponding content management permission. A stale version returns HTTP 409.
+
+### Category follows
+
+Signed-in readers can use `PUT /following/categories` with a category and a boolean enabled flag. `GET /following/categories` lists their follows and `GET /following/posts?page=1` retrieves published articles from those categories, twelve per page. The blog exposes these lists from Bookmarks.

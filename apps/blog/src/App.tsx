@@ -36,6 +36,67 @@ function Newsletter() {
     </section>
   )
 }
+function CategoryFollow({ category }: { category?: string }) {
+  const me = useData<Identity>('/auth/me')
+  const follows = useData<string[]>('/following/categories', !!me.data)
+  if (!me.data) return category ? <a href={loginLink()}>Sign in to follow this category</a> : null
+  if (follows.error) return <Feedback error={follows.error} retry={follows.refetch} />
+  if (!follows.data) return null
+  if (!category)
+    return (
+      <section>
+        <h2>Followed categories</h2>
+        {!!follows.data.length && (
+          <Link to="/following">Read articles from followed categories</Link>
+        )}
+        {follows.data.length ? (
+          <ul>
+            {follows.data.map((name) => (
+              <li key={name}>
+                <Link to={'/category/' + encodeURIComponent(name)}>{name}</Link>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p>You haven’t followed any categories yet.</p>
+        )}
+      </section>
+    )
+  const enabled = !follows.data.includes(category)
+  return (
+    <Form
+      label={enabled ? 'Follow category' : 'Unfollow category'}
+      after={follows.refetch}
+      submit={() => api('/following/categories', 'PUT', { category, enabled })}
+    >
+      {null}
+    </Form>
+  )
+}
+function FollowingFeed() {
+  const [page, setPage] = useState(1)
+  const q = useData<{ items: Entry[]; more: boolean }>('/following/posts?page=' + page)
+  return (
+    <>
+      <Title title="Articles from followed categories" />
+      {q.error ? (
+        <Feedback error={q.error} retry={q.refetch} />
+      ) : q.data ? (
+        <>
+          {q.data.items.length ? (
+            <Cards items={q.data.items} prefix="/posts" />
+          ) : (
+            <Empty>No articles on this page.</Empty>
+          )}
+          {page > 1 && <button onClick={() => setPage(page - 1)}>Previous page</button>}
+          {q.data.more && <button onClick={() => setPage(page + 1)}>Next page</button>}
+        </>
+      ) : (
+        <p>Loading articles…</p>
+      )}
+    </>
+  )
+}
 function Browse() {
   const { pathname } = useLocation(),
     { slug } = useParams(),
@@ -58,6 +119,7 @@ function Browse() {
           ? 'Notes on computer science, software development and the things I’m learning.'
           : undefined}
       </Title>
+      {facet === 'category' && slug && <CategoryFollow category={slug} />}
       <form
         className="row"
         onSubmit={(e) => {
@@ -248,6 +310,9 @@ function Article({ entry: e }: { entry: Entry }) {
       <Title kicker={e.category || 'Journal'} title={e.title}>
         {e.fields?.subtitle || e.summary}
       </Title>
+      {e.category && (
+        <Link to={'/category/' + encodeURIComponent(e.category)}>Browse {e.category}</Link>
+      )}
       <p>
         {[e.author, e.fields?.coauthors].filter(Boolean).join(', ')} ·{' '}
         {new Date(e.publishAt).toLocaleDateString()} ·{' '}
@@ -415,6 +480,7 @@ function Library() {
   return (
     <>
       <Title title="Bookmarks" />
+      <CategoryFollow />
       {q.error ? (
         <>
           <Feedback error={q.error} />
@@ -462,6 +528,7 @@ export default function App() {
       ))}
       <Route path="/posts/:slug" element={<Post />} />
       <Route path="/preview/:token" element={<Post />} />
+      <Route path="/following" element={<FollowingFeed />} />
       <Route path="/bookmarks" element={<Library />} />
       <Route path="/newsletter/:action" element={<Subscription />} />
       <Route path="*" element={<NotFound />} />

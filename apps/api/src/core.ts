@@ -1,3 +1,4 @@
+import { rateStore } from './rate-store.js'
 import { grants, requirement } from './access.js'
 import { randomBytes, createHmac, createCipheriv, createDecipheriv, createHash } from 'node:crypto'
 import type { Request, Response, NextFunction } from 'express'
@@ -41,10 +42,11 @@ export function open(s: string) {
   return Buffer.concat([d.update(buf), d.final()]).toString()
 }
 export const ok = (res: Response, data: unknown = null) => res.json({ success: true, data })
-export const limit = (max: number, windowMs = 600000) =>
+export const limit = (scope: string, max: number, windowMs = 600000) =>
   rateLimit({
     windowMs,
     limit: max,
+    store: rateStore(scope),
     standardHeaders: 'draft-7',
     legacyHeaders: false,
     message: {

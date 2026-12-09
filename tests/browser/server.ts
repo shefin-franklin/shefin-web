@@ -4,6 +4,7 @@ import { Secret } from 'otpauth'
 const dbName = 'shefin_test_browser_' + randomUUID().replaceAll('-', '')
 Object.assign(process.env, {
   NODE_ENV: 'test',
+  REDIS_URL: '',
   SESSION_SECRET: randomBytes(32).toString('hex'),
   OTP_HASH_SECRET: randomBytes(32).toString('hex'),
   PORTFOLIO_URL: 'http://localhost:5273',

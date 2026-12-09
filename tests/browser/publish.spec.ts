@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test'
 import { TOTP, Secret } from 'otpauth'
 test('privileged SSO, editor, publication and real public article', async ({ page }, info) => {
+  test.setTimeout(60000)
   const device = info.project.name,
     title = 'Published from ' + device
   await page.goto('http://localhost:5276')
@@ -16,6 +17,7 @@ test('privileged SSO, editor, publication and real public article', async ({ pag
   await page.getByLabel('Title', { exact: true }).fill(title)
   await page.getByLabel('Summary', { exact: true }).fill('A test of the publishing workflow.')
   await page.locator('.tiptap').fill('A live article from the integration test.')
+  await page.getByLabel('Category', { exact: true }).fill('Computing')
   await page.getByLabel('Publication state').selectOption('published')
   await page.getByRole('button', { name: 'Save entry' }).click()
   await expect(
@@ -32,6 +34,16 @@ test('privileged SSO, editor, publication and real public article', async ({ pag
   if (device === 'mobile') await page.getByRole('button', { name: 'Toggle menu' }).click()
   await page.getByRole('link', { name: 'Bookmarks', exact: true }).click()
   await expect(page.getByRole('link').filter({ hasText: title })).toBeVisible()
+  await page.goto('http://localhost:5274/category/Computing')
+  await page.getByRole('button', { name: 'Follow category', exact: true }).click()
+  await expect(page.getByRole('button', { name: 'Unfollow category' })).toBeVisible()
+  await page.goto('http://localhost:5274/bookmarks')
+  await page.getByRole('link', { name: 'Read articles from followed categories' }).click()
+  await expect(page.getByRole('link').filter({ hasText: title })).toBeVisible()
+  await page.goBack()
+  await page.getByRole('link', { name: 'Computing', exact: true }).click()
+  await page.getByRole('button', { name: 'Unfollow category' }).click()
+  await expect(page.getByRole('button', { name: 'Follow category', exact: true })).toBeVisible()
   await page.goto('http://localhost:5276/users')
   await page.getByLabel('Search by name or email').fill(device + '@example.invalid')
   await page.getByRole('button', { name: 'Search accounts' }).click()

@@ -43,7 +43,7 @@ pnpm test:e2e
 pnpm audit --prod
 ```
 
-The integration and browser suites use a disposable database with a random name on the local replica set at port 27018. TEST_MONGODB_URI accepts only loopback connections. The browser suite starts its own API and frontends on ports 5100 and 5273–5276. CHROMIUM_PATH can select an installed Chromium binary. Provider calls in integration tests are intercepted. No provider account is needed to run the suite.
+The integration and browser suites use a disposable database with a random name on the local replica set at port 27018. TEST_MONGODB_URI accepts only loopback connections. The browser suite starts its own API and frontends on ports 5100 and 5273–5276. CHROMIUM_PATH can select an installed Chromium binary. Set TEST_REDIS_URL to a loopback Redis instance (for example redis://127.0.0.1:16379) to also verify shared rate limits and expiry. CI runs this check. Provider calls in integration tests are intercepted. No provider account is needed to run the suite.
 
 ## Repository map
 

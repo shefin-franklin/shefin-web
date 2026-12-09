@@ -11,6 +11,7 @@ import {
   Report,
   Notification,
   WorkingDraft,
+  User,
   db,
   Audit,
 } from './models.js'
@@ -126,7 +127,7 @@ content.get('/posts/:id/comments', async (req, res) => {
       .limit(150),
   )
 })
-content.post('/posts/:id/comments', limit(20), async (req, res) => {
+content.post('/posts/:id/comments', limit('comment', 20), async (req, res) => {
   const { user } = await identity(req)
   const p = await publicPost(String(req.params.id))
   if (!p.commentsEnabled) fail(403, 'Comments are closed.')
@@ -147,7 +148,7 @@ content.post('/posts/:id/comments', limit(20), async (req, res) => {
   })
   ok(res, 'Comment submitted for moderation.')
 })
-content.post('/comments/:id/report', limit(10), async (req, res) => {
+content.post('/comments/:id/report', limit('report', 10), async (req, res) => {
   const { user } = await identity(req)
   const c = await Comment.findOne({ _id: req.params.id, status: 'approved' })
   if (!c) fail(404, 'Comment unavailable.')
@@ -170,6 +171,47 @@ content.patch('/comments/:id', async (req, res) => {
 content.delete('/comments/:id', async (req, res) => {
   const { user } = await identity(req)
   await Comment.updateOne({ _id: req.params.id, user: user._id }, { status: 'removed' })
+  ok(res)
+})
+content.get('/following/posts', async (req, res) => {
+  const { user } = await identity(req)
+  const { page } = pagination.parse(req.query)
+  const rows = await Content.find({
+    kind: 'posts',
+    category: { $in: user.followedCategories },
+    ...visible(),
+  })
+    .select('-body -aliases -owner')
+    .sort({ publishAt: -1, _id: -1 })
+    .skip((page - 1) * 12)
+    .limit(13)
+    .lean()
+  ok(res, { items: rows.slice(0, 12), more: rows.length > 12 })
+})
+content.get('/following/categories', async (req, res) => {
+  const { user } = await identity(req)
+  ok(res, user.followedCategories)
+})
+content.put('/following/categories', async (req, res) => {
+  const { user } = await identity(req)
+  const { category, enabled } = z
+    .object({ category: z.string().trim().min(1).max(100), enabled: z.boolean() })
+    .parse(req.body)
+  if (enabled) {
+    if (
+      !(await Content.exists({ kind: 'posts', category, ...visible() })) &&
+      !(await Content.exists({ kind: 'categories', slug: category, ...visible() }))
+    )
+      fail(404, 'Category unavailable.')
+    const updated = await User.updateOne(
+      {
+        _id: user._id,
+        $or: [{ followedCategories: category }, { 'followedCategories.99': { $exists: false } }],
+      },
+      { $addToSet: { followedCategories: category } },
+    )
+    if (!updated.matchedCount) fail(409, 'You can follow up to 100 categories.')
+  } else await User.updateOne({ _id: user._id }, { $pull: { followedCategories: category } })
   ok(res)
 })
 content.get('/library/:kind', async (req, res) => {
@@ -195,7 +237,7 @@ content.put('/posts/:id/:action', async (req, res) => {
   else await Interaction.deleteOne(filter)
   ok(res)
 })
-content.post('/posts/:id/view', limit(60), async (req, res) => {
+content.post('/posts/:id/view', limit('view', 60), async (req, res) => {
   await Content.updateOne(
     { _id: req.params.id, kind: 'posts', ...visible() },
     { $inc: { views: 1 } },

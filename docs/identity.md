@@ -71,3 +71,9 @@ flowchart LR
 For production-like rehearsals use five local names beneath a single test domain, e.g. www.shefin.test, blog.shefin.test, auth.shefin.test, admin.shefin.test and api.shefin.test. Map them to loopback. Terminate a locally trusted certificate in Caddy or another reverse proxy and forward to the corresponding development ports. Set exact HTTPS origins, VITE_API_URL and API_URL. Use a separate staging database, production cookie settings and sandbox email. Register local Vite hosts through server.allowedHosts if forwarding the original Host header. Ordinary localhost development uses a host-only development cookie over HTTP.
 
 The built-in author role grants article creation and editing of its owner’s drafts and in-review posts. Author requests are filtered by owner on the server. Publication, bulk changes, other authors’ drafts and other content namespaces require broader permission. An editor has content and media access, a moderator has moderation access, and a custom role may combine the reviewed permission catalog.
+
+## Additional sign-in methods
+
+Verified users can select **Sign in by email code** on the identity app. Sign-in codes expire, are single-use and have a separate purpose from password-reset and verification codes. Accounts with MFA still need an authenticator or recovery code.
+
+When GitHub OAuth is configured, sign in to Shefin.dev and open **Account → Security → Link GitHub account**. Confirm the current password and authorize GitHub. Subsequent sign-ins match GitHub’s numeric account ID. Users can unlink GitHub in Security. The API uses PKCE and a ten-minute browser-bound state cookie and discards the provider access token after reading the profile.

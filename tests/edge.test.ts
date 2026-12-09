@@ -45,6 +45,9 @@ it('preserves 404 and historical 301 status codes on the public domain', async (
   expect(r.headers.get('location')).toBe('https://blog.shefin.dev/posts/new-slug')
 })
 it('marks previews private and reports origin outages as retryable', async () => {
+  const following = await page('/following')
+  expect(following.status).toBe(200)
+  expect(following.headers.get('x-robots-tag')).toContain('noindex')
   const r = await page('/preview/opaque')
   expect(r.headers.get('x-robots-tag')).toContain('noindex')
   vi.stubGlobal('fetch', async () => {

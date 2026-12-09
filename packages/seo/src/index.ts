@@ -86,7 +86,7 @@ export function renderSite(site: 'portfolio' | 'blog') {
             author: { '@type': 'Person', name: e.author || owner.name },
           }
         }
-      } else if (blog && ['bookmarks', 'preview', 'newsletter'].includes(group)) {
+      } else if (blog && ['bookmarks', 'following', 'preview', 'newsletter'].includes(group)) {
         privatePage = true
         title = 'Journal account'
       } else if (

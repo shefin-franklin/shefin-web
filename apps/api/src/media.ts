@@ -67,7 +67,7 @@ async function save(file: Express.Multer.File | undefined, folder: string, alt: 
 }
 media.post(
   '/account/avatar',
-  limit(5),
+  limit('avatar', 5),
   async (req, res, next) => {
     if (req.get('origin') !== origins.auth) fail(403, 'Use the identity application.')
     res.locals.owner = (await identity(req)).user
@@ -97,7 +97,7 @@ media.get('/admin/media', async (req, res) => {
       .limit(100),
   )
 })
-media.post('/admin/media', limit(15), upload, async (req, res) => {
+media.post('/admin/media', limit('upload', 15), upload, async (req, res) => {
   const folder = z
     .enum([
       'portfolio/profile',

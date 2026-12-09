@@ -25,6 +25,8 @@
     "marked": "^17",
     "@shefin/validation": "workspace:*",
     "@shefin/email-templates": "workspace:*",
-    "swagger-ui-express": "^5"
+    "swagger-ui-express": "^5",
+    "rate-limit-redis": "^4.3.1",
+    "redis": "^5.12.5"
   }
 }

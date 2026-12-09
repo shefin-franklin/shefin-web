@@ -1,14 +1,27 @@
+import { GithubStart } from './AlternateLogin'
 import { useState } from 'react'
 import { Form, Field, useData } from '@shefin/ui'
 import { api } from '@shefin/api-client'
 export default function Security() {
   const [uri, setUri] = useState(''),
     [codes, setCodes] = useState<string[]>([])
+  const me = useData<{ githubLinked: boolean }>('/auth/me')
   const activity =
     useData<{ _id: string; action: string; createdAt: string }[]>('/account/activity')
   return (
     <div className="stack">
       <h2>Account security</h2>
+      {me.data?.githubLinked ? (
+        <Form
+          label="Unlink GitHub"
+          after={me.refetch}
+          submit={(d) => api('/auth/github/link', 'DELETE', Object.fromEntries(d))}
+        >
+          <Field name="password" label="Confirm password to unlink GitHub" type="password" />
+        </Form>
+      ) : (
+        <GithubStart link />
+      )}
       <Form
         label="Change password"
         submit={(d) => api('/auth/password', 'POST', Object.fromEntries(d))}

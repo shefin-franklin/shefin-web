@@ -7,6 +7,8 @@ export const User = model(
       email: { ...required, unique: true },
       name: required,
       username: String,
+      githubId: { type: String, unique: true, sparse: true },
+      followedCategories: [String],
       password: required,
       authVersion: { type: Number, default: 0 },
       verified: { type: Boolean, default: false },

@@ -8,6 +8,12 @@ const groups: Record<string, string[]> = {
     'POST /auth/verify-email',
     'POST /auth/resend',
     'POST /auth/login',
+    'POST /auth/email-login',
+    'POST /auth/email-login/confirm',
+    'GET /auth/github/status',
+    'POST /auth/github/start',
+    'POST /auth/github/complete',
+    'DELETE /auth/github/link',
     'POST /auth/logout',
     'POST /auth/forgot-password',
     'POST /auth/reset-password',
@@ -32,6 +38,9 @@ const groups: Record<string, string[]> = {
     'POST /posts/{id}/comments',
     'PUT /posts/{id}/{action}',
     'GET /library/{kind}',
+    'GET /following/categories',
+    'PUT /following/categories',
+    'GET /following/posts',
     'GET /feed/{site}',
     'GET /guestbook',
     'POST /guestbook',
@@ -78,7 +87,12 @@ const paths: Record<string, Record<string, unknown>> = {}
 for (const [tag, endpoints] of Object.entries(groups))
   for (const route of endpoints) {
     const [method, path] = route.split(' ')
-    const secured = tag === 'Administration' || path.startsWith('/account') || path === '/auth/me',
+    const secured =
+        tag === 'Administration' ||
+        path.startsWith('/account') ||
+        path === '/auth/me' ||
+        path.startsWith('/following/') ||
+        path === '/auth/github/link',
       schema =
         path === '/contact'
           ? 'Contact'

@@ -46,7 +46,8 @@
     "tailwindcss": "^4.3",
     "@types/swagger-ui-express": "^4",
     "argon2": "^0.44",
-    "otpauth": "^9"
+    "otpauth": "^9",
+    "@axe-core/playwright": "^4.14.1"
   },
   "lint-staged": {
     "*.{ts,tsx}": [

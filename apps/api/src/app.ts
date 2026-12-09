@@ -51,7 +51,7 @@ app.use(
   }),
 )
 mountDocs(app)
-app.use(limit(Number(process.env.API_RATE_LIMIT || 450)))
+app.use(limit('global', Number(process.env.API_RATE_LIMIT || 450)))
 app.use(async (req, _res, next) => {
   const o = req.get('origin')
   if (

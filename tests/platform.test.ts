@@ -5,7 +5,7 @@ import { Writable } from 'node:stream'
 import { cloud } from '../apps/api/src/cloud'
 import { drain } from '../apps/api/src/jobs'
 import { Role, Job, WorkingDraft, Audit, Media, Revision } from '../apps/api/src/models'
-import { randomUUID } from 'node:crypto'
+import { createHash, randomUUID } from 'node:crypto'
 import { app } from '../apps/api/src/app'
 import {
   db,
@@ -170,6 +170,94 @@ describe.sequential('centralized platform', () => {
       .send({ ...credentials, code })
       .expect(401)
     await read('/admin/overview', 'admin', root).expect(200)
+  })
+  it('signs in once with a purpose-bound email code and enforces account MFA', async () => {
+    for (const address of [addr, 'admin@example.invalid']) {
+      await write('/auth/email-login').send({ email: address }).expect(200)
+      const otp = mail.at(-1)!.match(/\d{6}/)![0]
+      await expect(consume(address, 'reset', otp)).rejects.toThrow()
+      const r = await write('/auth/email-login/confirm')
+        .send({ email: address, otp })
+        .expect(address === addr ? 200 : 401)
+      if (address === addr) await read('/auth/me', 'blog', cookieOf(r)).expect(200)
+      await write('/auth/email-login/confirm').send({ email: address, otp }).expect(400)
+    }
+  })
+  it('binds GitHub authorization to the browser, links by provider ID and permits unlinking', async () => {
+    vi.stubEnv('GITHUB_OAUTH_CLIENT_ID', 'test-client')
+    vi.stubEnv('GITHUB_OAUTH_CLIENT_SECRET', 'test-secret')
+    const provider = vi.mocked(fetch)
+    async function start(link: boolean) {
+      const r = await write('/auth/github/start').send({ link, password: pass }).expect(200)
+      const params = new URL(r.body.data).searchParams
+      expect(params.get('code_challenge_method')).toBe('S256')
+      return {
+        cookies: cookie + '; ' + cookieOf(r),
+        state: params.get('state'),
+        challenge: params.get('code_challenge'),
+      }
+    }
+    try {
+      await write('/auth/github/start').send({ link: true, password: 'incorrect' }).expect(403)
+      for (const link of [true, false]) {
+        const flow = await start(link)
+        await write('/auth/github/complete', 'auth', flow.cookies)
+          .send({ state: 'wrong', authorizationCode: 'test' })
+          .expect(400)
+        provider
+          .mockImplementationOnce(async (_url, init) => {
+            const params = init!.body as URLSearchParams
+            expect(
+              createHash('sha256').update(params.get('code_verifier')!).digest('base64url'),
+            ).toBe(flow.challenge)
+            return Response.json({ access_token: 'fixture' })
+          })
+          .mockResolvedValueOnce(Response.json({ id: 123456 }))
+        const result = await write('/auth/github/complete', 'auth', flow.cookies)
+          .send({ state: flow.state, authorizationCode: 'test' })
+          .expect(200)
+        expect(link ? result.body.data.linked : result.body.data.email).toEqual(link ? true : addr)
+      }
+      await write('/auth/github/link', 'auth', cookie, 'delete')
+        .send({ password: pass })
+        .expect(200)
+      expect(await User.exists({ githubId: '123456' })).toBeNull()
+    } finally {
+      vi.unstubAllEnvs()
+    }
+  })
+  it('follows published categories idempotently and keeps follows private to each account', async () => {
+    const category = 'follow-test'
+    await Content.create({
+      kind: 'categories',
+      slug: category,
+      aliases: [category],
+      status: 'published',
+      title: 'Follow test',
+    })
+    for (const status of ['draft', 'published'])
+      await Content.create({
+        kind: 'posts',
+        slug: category + status,
+        aliases: [category + status],
+        status,
+        title: 'Feed ' + status,
+        category,
+      })
+    const path = '/following/categories'
+    await write(path, 'blog', '', 'put').send({ category, enabled: true }).expect(401)
+    await write(path, 'blog', cookie, 'put')
+      .send({ category: 'unknown', enabled: true })
+      .expect(404)
+    for (let i = 0; i < 2; i++)
+      await write(path, 'blog', cookie, 'put').send({ category, enabled: true }).expect(200)
+    expect((await read(path, 'blog')).body.data).toEqual([category])
+    expect((await read(path, 'blog', root)).body.data).toEqual([])
+    const feed = await read('/following/posts', 'blog').expect(200)
+    expect(feed.body.data.items.map((r: { title: string }) => r.title)).toEqual(['Feed published'])
+    expect(feed.headers['cache-control']).toContain('private')
+    await write(path, 'blog', cookie, 'put').send({ category, enabled: false }).expect(200)
+    expect((await read(path, 'blog')).body.data).toEqual([])
   })
   it('creates a private draft and issues a scoped preview', async () => {
     const r = await write('/admin/content/posts', 'admin', root)

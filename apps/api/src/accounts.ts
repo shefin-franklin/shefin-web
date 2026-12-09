@@ -36,7 +36,7 @@ accounts.use(
     req.get('origin') === origins.auth
       ? next()
       : next(Object.assign(Error('Identity application required.'), { status: 403 })),
-  limit(25),
+  limit('account', 25),
 )
 async function confirmed(req: import('express').Request) {
   const id = await identity(req)

@@ -1,3 +1,4 @@
+import { AlternateLogin, GithubStart } from './AlternateLogin'
 import Security, { Notices } from './Security'
 import { useEffect } from 'react'
 import {
@@ -101,6 +102,8 @@ function Gate() {
         <div className="stack">
           {login ? (
             <>
+              <GithubStart />
+              <Link to={'/email-login?' + p.toString()}>Sign in by email code</Link>
               <Link to="/register">Create an account</Link>
               <Link to="/forgot-password">Forgot password?</Link>
             </>
@@ -285,6 +288,9 @@ export default function App() {
       {['/', ...Object.keys(names).map((k) => '/' + k)].map((p) => (
         <Route key={p} path={p} element={<Gate />} />
       ))}
+      <Route path="/email-login" element={<AlternateLogin mode="email" />} />
+      <Route path="/email-login/confirm" element={<AlternateLogin mode="confirm" />} />
+      <Route path="/github/callback" element={<AlternateLogin mode="github" />} />
       <Route path="/account/*" element={<Account />} />
       <Route path="*" element={<NotFound />} />
     </Routes>

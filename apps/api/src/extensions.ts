@@ -43,7 +43,7 @@ extra.get('/guestbook', async (_req, res) =>
       .limit(50),
   ),
 )
-extra.post('/guestbook', limit(5), async (req, res) => {
+extra.post('/guestbook', limit('guestbook', 5), async (req, res) => {
   const { user } = await identity(req)
   await Guestbook.create({
     user: user._id,
@@ -61,7 +61,7 @@ extra.patch('/notifications', async (req, res) => {
   await Notification.updateMany({ user: user._id, read: false }, { read: true })
   ok(res)
 })
-extra.post('/analytics', limit(100), async (req, res) => {
+extra.post('/analytics', limit('analytics', 100), async (req, res) => {
   const v = z
     .object({
       kind: z.enum(['portfolio', 'article', 'project', 'resume']),

@@ -1,6 +1,7 @@
 import { systemMail } from './jobs.js'
 import { securityEvent } from './accounts.js'
-import { Router } from 'express'
+import { githubAuth } from './github-auth.js'
+import { Router, type Request, type Response } from 'express'
 import { randomInt } from 'node:crypto'
 import * as argon from 'argon2'
 import { TOTP, Secret } from 'otpauth'
@@ -31,6 +32,7 @@ const publicUser = (u: InstanceType<typeof User>, mfa = false) => ({
   name: u.name,
   username: u.username,
   avatar: u.avatar,
+  githubLinked: Boolean(u.githubId),
   role: u.role,
   newsletter: u.newsletter,
   mfa,
@@ -64,7 +66,11 @@ export async function issue(address: string, purpose: string) {
   }
   await mail(
     address,
-    purpose === 'verify' ? 'Verify your email' : 'Reset your password',
+    purpose === 'verify'
+      ? 'Verify your email'
+      : purpose === 'login'
+        ? 'Your sign-in code'
+        : 'Reset your password',
     'Your verification code is ' +
       otp +
       '. It expires in ' +
@@ -90,8 +96,8 @@ auth.use((req, _res, next) =>
     ? next()
     : next(Object.assign(new Error('Use the identity application.'), { status: 403 })),
 )
-auth.use(limit(60))
-auth.post('/register', limit(8), async (req, res) => {
+auth.use(limit('auth', 60))
+auth.post('/register', limit('register', 8), async (req, res) => {
   const v = z.object({ name: z.string().trim().min(1).max(100), email, password }).parse(req.body)
   const hashed = await argon.hash(v.password, opts)
   try {
@@ -105,10 +111,11 @@ auth.post('/register', limit(8), async (req, res) => {
 for (const [route, purpose] of [
   ['resend', 'verify'],
   ['forgot-password', 'reset'],
+  ['email-login', 'login'],
 ])
-  auth.post('/' + route, limit(10), async (req, res) => {
+  auth.post('/' + route, limit(route, 10), async (req, res) => {
     const address = email.parse(req.body.email)
-    if (await User.exists({ email: address, suspended: false, verified: purpose === 'reset' }))
+    if (await User.exists({ email: address, suspended: false, verified: purpose !== 'verify' }))
       await issue(address, purpose)
     ok(res, generic)
   })
@@ -146,7 +153,7 @@ auth.post('/reset-password', async (req, res) => {
   }
   ok(res, 'Password updated.')
 })
-auth.post('/login', limit(20), async (req, res) => {
+auth.post('/login', limit('password-login', 20), async (req, res) => {
   const v = z
     .object({
       email,
@@ -162,19 +169,43 @@ auth.post('/login', limit(20), async (req, res) => {
   const valid = await argon.verify(user?.password || (await dummy), v.password)
   if (!user || !valid || !user.verified || user.suspended)
     fail(401, 'Check your credentials and email verification.')
+  await signIn(req, res, user, v.code, v.remember)
+})
+auth.post('/email-login/confirm', limit('email-confirm', 20), async (req, res) => {
+  const v = z
+    .object({
+      email,
+      otp: z.string().regex(/^\d{6}$/),
+      code: z.string().max(16).optional(),
+      remember: z.boolean().default(false),
+    })
+    .parse(req.body)
+  await consume(v.email, 'login', v.otp)
+  const user = await User.findOne({ email: v.email, verified: true, suspended: false })
+  if (!user) fail(401, 'Sign-in unavailable.')
+  await signIn(req, res, user, v.code, v.remember)
+})
+auth.use('/github', githubAuth)
+export async function signIn(
+  req: Request,
+  res: Response,
+  user: InstanceType<typeof User>,
+  code?: string,
+  remember = false,
+) {
   let mfa = false
   if (user.role !== 'user' || user.totp) {
-    if (!user.totp || !v.code) fail(401, 'An authenticator code is required.')
-    if (v.code.length === 16) {
+    if (!user.totp || !code) fail(401, 'An authenticator code is required.')
+    if (code.length === 16) {
       const result = await User.updateOne(
-        { _id: user._id, recovery: digest(v.code) },
-        { $pull: { recovery: digest(v.code) } },
+        { _id: user._id, recovery: digest(code) },
+        { $pull: { recovery: digest(code) } },
       )
       if (!result.modifiedCount) fail(401, 'Invalid recovery code.')
     } else {
       const totp = new TOTP({ secret: Secret.fromBase32(open(user.totp)) })
       const now = Date.now(),
-        delta = totp.validate({ token: v.code, timestamp: now, window: 1 })
+        delta = totp.validate({ token: code, timestamp: now, window: 1 })
       if (delta === null) fail(401, 'Invalid authenticator code.')
       const step = Math.floor(now / 30000) + delta
       const claimed = await User.updateOne(
@@ -186,7 +217,7 @@ auth.post('/login', limit(20), async (req, res) => {
     mfa = true
   }
   const raw = token(),
-    ms = (v.remember ? 30 : 1) * 86400000
+    ms = (remember ? 30 : 1) * 86400000
   await Session.create({
     user: user._id,
     digest: digest(raw),
@@ -202,7 +233,7 @@ auth.post('/login', limit(20), async (req, res) => {
     secure: prod,
     sameSite: 'lax',
     path: '/',
-    ...(v.remember ? { maxAge: ms } : {}),
+    ...(remember ? { maxAge: ms } : {}),
   })
   await record(user._id, 'account.login')
   await securityEvent(user, 'A new session signed in to your account.')
@@ -214,7 +245,7 @@ auth.post('/login', limit(20), async (req, res) => {
     'login',
   )
   ok(res, publicUser(user, mfa))
-})
+}
 auth.post('/logout', async (req, res) => {
   if (req.cookies[cookie]) await Session.deleteOne({ digest: digest(req.cookies[cookie]) })
   res.clearCookie(cookie, { path: '/', secure: prod, httpOnly: true, sameSite: 'lax' })
@@ -280,6 +311,7 @@ auth.get('/export', async (req, res) => {
   const { user } = await identity(req)
   ok(res, {
     profile: publicUser(user),
+    followedCategories: user.followedCategories,
     interactions: await Interaction.find({ user: user._id }),
     comments: await Comment.find({ user: user._id }),
   })

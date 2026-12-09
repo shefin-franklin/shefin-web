@@ -26,7 +26,7 @@ async function turnstile(value: string) {
   })
   if (!(await r.json()).success) fail(400, 'Please complete the security check.')
 }
-services.post('/contact', limit(5), async (req, res) => {
+services.post('/contact', limit('contact', 5), async (req, res) => {
   const v = contact.parse(req.body)
   await turnstile(v.token)
   await db.connection.transaction(async (session) => {
@@ -43,7 +43,7 @@ services.post('/contact', limit(5), async (req, res) => {
   })
   ok(res, 'Your inquiry has been received.')
 })
-services.post('/newsletter', limit(8), async (req, res) => {
+services.post('/newsletter', limit('newsletter', 8), async (req, res) => {
   const address = email.parse(req.body.email),
     verify = token()
   const existing = await Subscriber.findOne({ email: address })
