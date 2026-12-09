@@ -51,6 +51,7 @@ const groups: Record<string, string[]> = {
     'DELETE /admin/content/{kind}/{id}',
     'GET /admin/content/{kind}/{id}/revisions',
     'GET /admin/users',
+    'GET /admin/users/directory',
     'PATCH /admin/users/{id}',
     'GET /admin/media',
     'POST /admin/media',
@@ -86,6 +87,25 @@ for (const [tag, endpoints] of Object.entries(groups))
       tags: [tag],
       summary: method + ' ' + path,
       parameters: [
+        ...(path === '/admin/users/directory'
+          ? [
+              { in: 'query', name: 'page', schema: { type: 'integer', minimum: 1, default: 1 } },
+              {
+                in: 'query',
+                name: 'q',
+                description: 'Literal name or email search',
+                schema: { type: 'string', maxLength: 120 },
+              },
+              {
+                in: 'query',
+                name: 'status',
+                schema: {
+                  type: 'string',
+                  enum: ['all', 'verified', 'unverified', 'active', 'suspended'],
+                },
+              },
+            ]
+          : []),
         ...Array.from(path.matchAll(/\{(\w+)\}/g), (m) => ({
           name: m[1],
           in: 'path',

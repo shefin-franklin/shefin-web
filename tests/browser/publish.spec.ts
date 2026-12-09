@@ -32,4 +32,15 @@ test('privileged SSO, editor, publication and real public article', async ({ pag
   if (device === 'mobile') await page.getByRole('button', { name: 'Toggle menu' }).click()
   await page.getByRole('link', { name: 'Bookmarks', exact: true }).click()
   await expect(page.getByRole('link').filter({ hasText: title })).toBeVisible()
+  await page.goto('http://localhost:5276/users')
+  await page.getByLabel('Search by name or email').fill(device + '@example.invalid')
+  await page.getByRole('button', { name: 'Search accounts' }).click()
+  await expect(page.locator('.listitem')).toHaveCount(1)
+  await expect(page.locator('.listitem')).toContainText(device + '@example.invalid')
+  await page.goto('http://localhost:5276/access')
+  await page.getByLabel('Search by name or email').fill(device + '@example.invalid')
+  await page.getByLabel('Search by name or email').press('Enter')
+  await expect(
+    page.getByRole('combobox', { name: 'Account', exact: true }).locator('option'),
+  ).toHaveCount(2)
 })

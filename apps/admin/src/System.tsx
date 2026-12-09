@@ -1,3 +1,4 @@
+import { UserDirectory } from './UserDirectory'
 import { useState } from 'react'
 import {
   ResponsiveContainer,
@@ -73,7 +74,6 @@ export function Analytics() {
   )
 }
 export function Access() {
-  const q = useData<{ _id: string; name: string; email: string }[]>('/admin/users')
   return (
     <div className="stack">
       <h2>Access management</h2>
@@ -95,8 +95,9 @@ export function Access() {
       </Form>
       <Form
         label="Assign permissions"
-        submit={(d) =>
-          api('/admin/assignments/' + d.get('user'), 'PUT', {
+        submit={(d) => {
+          if (!d.get('user')) throw Error('Select an account first.')
+          return api('/admin/assignments/' + d.get('user'), 'PUT', {
             app: d.get('app'),
             role: d.get('role'),
             permissions: String(d.get('permissions'))
@@ -104,18 +105,9 @@ export function Access() {
               .map((x) => x.trim())
               .filter(Boolean),
           })
-        }
+        }}
       >
-        <label>
-          Account
-          <select name="user">
-            {q.data?.map((u) => (
-              <option key={u._id} value={u._id}>
-                {u.email}
-              </option>
-            ))}
-          </select>
-        </label>
+        <UserDirectory picker />
         <Field name="app" label="Registered app slug or global" value="global" />
         <Field name="role" label="Global role" required={false} />
         <Field

@@ -27,3 +27,5 @@ The media library supports multiple files, folder selection, search, previews, c
 ## Access and operations
 
 The Access screen can create custom roles using the permission catalog in apps/api/src/access.ts. Assign global roles to verified MFA-enabled accounts or app-scoped grants under a registered application. Built-in bootstrap admin identities are protected. Ordinary user suspension revokes sessions. Use audit, delivery, usage and diagnostics screens for investigation. Admin exports return at most 2,000 records per request. Use a database backup for complete recovery.
+
+Search **Users** by name or email and filter by verification or suspension status. Results show 25 accounts per page. The **Access** form uses the same directory when selecting an account for a role assignment. Changing the search, status or page clears the selection.

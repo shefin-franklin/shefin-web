@@ -1,3 +1,4 @@
+import { UserDirectory } from './UserDirectory'
 import { useEffect, useState, lazy, Suspense } from 'react'
 import { NavLink, Routes, Route, useParams } from 'react-router-dom'
 import { api } from '@shefin/api-client'
@@ -316,19 +317,6 @@ function Records({ name }: { name: string }) {
                 </label>
               </Form>
             )}
-            {name === 'users' && r.role === 'user' && (
-              <Form
-                label={r.suspended ? 'Reactivate' : 'Suspend'}
-                after={q.refetch}
-                submit={() =>
-                  confirm('Change this account’s access?')
-                    ? api('/admin/users/' + r._id, 'PATCH', { suspended: !r.suspended })
-                    : Promise.resolve('Cancelled.')
-                }
-              >
-                {null}
-              </Form>
-            )}
           </div>
         ))
       ) : (
@@ -403,12 +391,12 @@ export default function App() {
             <Route path="/analytics" element={<Analytics />} />
             <Route path="/media" element={<MediaLibrary />} />
             <Route path="/system" element={<System />} />
+            <Route path="/users" element={<UserDirectory />} />
             <Route path="/access" element={<Access />} />
             <Route path="/content/:kind" element={<Contents />} />
             <Route path="/inbox" element={<Inbox />} />
             {[
               'comments',
-              'users',
               'subscribers',
               'apps',
               'audit',

@@ -161,15 +161,34 @@ services.post('/admin/inbox/:id/reply', async (req, res) => {
   await record(res.locals.actor._id, 'inbox.reply', m.id)
   ok(res)
 })
-services.get('/admin/users', async (_req, res) =>
-  ok(
-    res,
-    await User.find()
-      .select('name email role suspended verified createdAt')
-      .sort({ createdAt: -1 })
-      .limit(100),
-  ),
-)
+services.get(['/admin/users', '/admin/users/directory'], async (req, res) => {
+  const directory = req.path.endsWith('/directory')
+  const { q, status, page } = z
+    .object({
+      q: z.string().trim().max(120).default(''),
+      status: z.enum(['all', 'verified', 'unverified', 'active', 'suspended']).default('all'),
+      page: z.coerce.number().int().min(1).max(100000).default(1),
+    })
+    .parse(req.query)
+  const escaped = q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  const filter = {
+    ...(q
+      ? { $or: [{ name: new RegExp(escaped, 'i') }, { email: new RegExp(escaped, 'i') }] }
+      : {}),
+    ...(status === 'verified' || status === 'unverified'
+      ? { verified: status === 'verified' }
+      : {}),
+    ...(status === 'suspended' || status === 'active' ? { suspended: status === 'suspended' } : {}),
+  }
+  const size = directory ? 25 : 100
+  const rows = await User.find(filter)
+    .select('name email role suspended verified createdAt')
+    .sort({ createdAt: -1, _id: -1 })
+    .skip((page - 1) * size)
+    .limit(size + (directory ? 1 : 0))
+    .lean()
+  ok(res, directory ? { items: rows.slice(0, size), more: rows.length > size } : rows)
+})
 services.patch('/admin/users/:id', async (req, res) => {
   if (Date.now() - res.locals.session.reauth.getTime() > 300000)
     fail(403, 'Sign in again to manage accounts.')

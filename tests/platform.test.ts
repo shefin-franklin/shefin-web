@@ -380,6 +380,38 @@ describe.sequential('centralized platform', () => {
       .expect(403)
     await read('/admin/content/projects', 'admin', author).expect(403)
   })
+  it('searches and pages the account directory without exposing credential fields', async () => {
+    await User.insertMany(
+      Array.from({ length: 103 }, (_, i) => ({
+        name: 'Directory ' + i,
+        email: 'member+' + i + '@example.invalid',
+        password: 'unused-fixture-hash',
+        suspended: i === 0,
+        verified: i % 2 === 0,
+      })),
+    )
+    const page = (n: number) => read('/admin/users/directory?q=member%2B&page=' + n, 'admin', root)
+    const first = (await page(1).expect(200)).body.data,
+      last = (await page(5).expect(200)).body.data
+    expect(first.items).toHaveLength(25)
+    expect(first.more).toBe(true)
+    expect(last.items).toHaveLength(3)
+    expect(last.more).toBe(false)
+    expect(Object.keys(first.items[0]).sort()).toEqual(
+      ['_id', 'name', 'email', 'createdAt', 'role', 'suspended', 'verified'].sort(),
+    )
+    const filtered = await read(
+      '/admin/users/directory?q=member%2B&status=suspended',
+      'admin',
+      root,
+    ).expect(200)
+    expect(filtered.body.data.items.map((u: { email: string }) => u.email)).toEqual([
+      'member+0@example.invalid',
+    ])
+    await read('/admin/users/directory?status=unknown', 'admin', root).expect(400)
+    await read('/admin/users/directory', 'admin', cookie).expect(403)
+    expect(Array.isArray((await read('/admin/users', 'admin', root)).body.data)).toBe(true)
+  })
   it('isolates future app scopes and revokes individual sessions', async () => {
     await Application.create({ slug: 'notes', name: 'Notes', origin: 'https://notes.shefin.dev' })
     await req
