@@ -1,3 +1,4 @@
+import { mkdir, writeFile } from 'node:fs/promises'
 import { randomUUID, randomBytes } from 'node:crypto'
 import { hash } from 'argon2'
 import { Secret } from 'otpauth'
@@ -5,6 +6,9 @@ const dbName = 'shefin_test_browser_' + randomUUID().replaceAll('-', '')
 Object.assign(process.env, {
   NODE_ENV: 'test',
   REDIS_URL: '',
+  MAILTRAP_API_TOKEN: 'browser-fixture',
+  MAIL_FROM_ADDRESS: 'test@example.invalid',
+  EMAIL_MODE: 'sandbox',
   SESSION_SECRET: randomBytes(32).toString('hex'),
   OTP_HASH_SECRET: randomBytes(32).toString('hex'),
   PORTFOLIO_URL: 'http://localhost:5273',
@@ -30,6 +34,28 @@ for (const device of ['desktop', 'mobile'])
     verified: true,
     role: 'admin',
     totp: seal(Secret.fromUTF8('temporary test fixture seed').base32),
+  })
+// Capture sign-in mail only inside the browser runner's disposable output directory.
+const originalFetch = globalThis.fetch
+globalThis.fetch = async (input, init) => {
+  if (new URL(String(input)).origin !== 'https://sandbox.api.mailtrap.io')
+    return originalFetch(input, init)
+  const message = JSON.parse(String(init?.body))
+  const mailbox = /^(desktop|mobile)-reader@example\.invalid$/.exec(message.to[0].email)
+  if (mailbox && message.subject === 'Your sign-in code') {
+    const code = message.text.match(/\b\d{6}\b/)?.[0]
+    if (!code) throw Error('Sign-in message is missing its code.')
+    await mkdir('test-results/mail', { recursive: true })
+    await writeFile('test-results/mail/' + mailbox[1], code, { mode: 0o600 })
+  }
+  return Response.json({ success: true })
+}
+for (const device of ['desktop', 'mobile'])
+  await User.create({
+    name: 'Reader',
+    email: device + '-reader@example.invalid',
+    verified: true,
+    password: await hash(randomUUID()),
   })
 await Inbox.insertMany(
   ['desktop', 'mobile'].map((device) => ({
