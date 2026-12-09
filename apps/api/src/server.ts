@@ -20,6 +20,10 @@ if (prod && Object.values(origins).some((x) => !x.startsWith('https://')))
   throw Error('HTTPS required.')
 await db.connect(conf.MONGODB_URI, { maxPoolSize: 8, serverSelectionTimeoutMS: 10000 })
 await Promise.all(Object.values(db.models).map((m) => m.init()))
+if (process.env.BOOTSTRAP_ON_START === 'true') {
+  const { seedStartupAdmin } = await import('./startup-admin.js')
+  log.info(await seedStartupAdmin())
+}
 const server = app.listen(conf.PORT, () => log.info({ port: conf.PORT }, 'API ready'))
 server.requestTimeout = 30000
 for (const sig of ['SIGTERM', 'SIGINT'])
