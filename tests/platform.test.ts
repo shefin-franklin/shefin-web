@@ -4,7 +4,7 @@ import { TOTP, Secret } from 'otpauth'
 import { Writable } from 'node:stream'
 import { cloud } from '../apps/api/src/cloud'
 import { drain } from '../apps/api/src/jobs'
-import { Role, Job, WorkingDraft, Audit } from '../apps/api/src/models'
+import { Role, Job, WorkingDraft, Audit, Media, Revision } from '../apps/api/src/models'
 import { randomUUID } from 'node:crypto'
 import { app } from '../apps/api/src/app'
 import {
@@ -491,6 +491,43 @@ describe.sequential('centralized platform', () => {
     expect(csv.text).not.toMatch(/private-verification|private-unsubscribe|unconfirmed@example/)
     await read('/admin/export/inbox?format=file', 'admin', cookie).expect(403)
     await read('/admin/export/inbox?format=invalid', 'admin', root).expect(400)
+  })
+  it('replaces only selected library references and retains the prior revision', async () => {
+    const old = 'https://example.invalid/photos/one.png',
+      next = 'https://example.invalid/photos/two.png'
+    const [source] = await Media.create(
+      [old, next].map((url) => ({ url, publicId: url, folder: 'shared' })),
+    )
+    const doc = await Content.create({
+      kind: 'projects',
+      title: 'Media example',
+      slug: 'media-example',
+      aliases: ['media-example'],
+      status: 'published',
+      cover: old,
+      body: '![cover](' + old + ') [other](' + old + '-extra)',
+      fields: { screenshots: old + '\n' + old },
+    })
+    const base = '/admin/media/' + source.id
+    await read(base + '/usage', 'admin', cookie).expect(403)
+    const usage = await read(base + '/usage', 'admin', root).expect(200)
+    expect(usage.body.data.items.map((r: { _id: string }) => r._id)).toEqual([doc.id])
+    const command = { entry: doc.id, version: doc.__v, replacementUrl: next }
+    await write(base + '/replace', 'admin', root)
+      .send(command)
+      .expect(200)
+    await write(base + '/replace', 'admin', root)
+      .send(command)
+      .expect(409)
+    const updated = await Content.findById(doc.id)
+    expect(updated?.cover).toBe(next)
+    expect(updated?.body).toBe('![cover](' + next + ') [other](' + old + '-extra)')
+    expect(updated?.fields?.get('screenshots')).toBe(next + '\n' + next)
+    expect((await Revision.findOne({ entry: doc._id }))?.snapshot.cover).toBe(old)
+    expect(await Audit.countDocuments({ action: 'media.replace', target: doc.id })).toBe(1)
+    expect((await read(base + '/usage', 'admin', root)).body.data.items).toEqual([])
+    await Content.updateOne({ _id: doc._id }, { $unset: { body: 1 } })
+    await write(base, 'admin', root, 'delete').send({ confirm: 'DELETE' }).expect(409)
   })
   it('isolates future app scopes and revokes individual sessions', async () => {
     await Application.create({ slug: 'notes', name: 'Notes', origin: 'https://notes.shefin.dev' })

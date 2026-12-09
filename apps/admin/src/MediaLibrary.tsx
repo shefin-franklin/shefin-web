@@ -1,3 +1,4 @@
+import { MediaReplacement } from './MediaReplacement'
 import { MediaUpload } from './MediaUpload'
 import { useState } from 'react'
 import { api } from '@shefin/api-client'
@@ -92,6 +93,7 @@ export default function MediaLibrary() {
                   {null}
                 </Form>
               </details>
+              {!a.folder?.startsWith('users/avatars/') && <MediaReplacement id={a._id} />}
             </article>
           ))}
         </div>

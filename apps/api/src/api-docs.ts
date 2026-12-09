@@ -55,6 +55,8 @@ const groups: Record<string, string[]> = {
     'PATCH /admin/users/{id}',
     'GET /admin/media',
     'POST /admin/media',
+    'GET /admin/media/{id}/usage',
+    'POST /admin/media/{id}/replace',
     'GET /admin/comments',
     'PATCH /admin/comments/{id}',
     'GET /admin/inbox',

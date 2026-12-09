@@ -2,9 +2,16 @@ import { Router } from 'express'
 import { cloud } from './cloud.js'
 import multer from 'multer'
 import { z } from 'zod'
-import { User, Media, Content, Revision } from './models.js'
+import {
+  escapedUrl,
+  referenceFilter,
+  mediaReferences,
+  stringFieldMatches,
+} from './media-references.js'
+import { User, Media, Content, Revision, WorkingDraft, db } from './models.js'
 import { identity, fail, ok, origins, limit, record, reserve } from './core.js'
 export const media = Router()
+media.use(mediaReferences)
 const upload = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: 5 * 1024 * 1024, files: 1, fields: 3 },
@@ -130,55 +137,28 @@ media.patch('/admin/media/:id', async (req, res) => {
 })
 media.delete('/admin/media/:id', async (req, res) => {
   if (req.body.confirm !== 'DELETE') fail(400, 'Confirmation required.')
-  const asset = await Media.findById(req.params.id)
-  if (!asset) fail(404, 'Asset not found.')
-  const pattern = asset.url.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-  const references = [
-    { cover: asset.url },
-    { body: { $regex: pattern } },
-    {
-      $expr: {
-        $in: [
-          asset.url,
-          {
-            $map: {
-              input: { $objectToArray: { $ifNull: ['$fields', {}] } },
-              as: 'pair',
-              in: '$$pair.v',
-            },
-          },
-        ],
-      },
-    },
-  ]
-  if (
-    (await Content.exists({ $or: references })) ||
-    (await User.exists({ avatar: asset.url })) ||
-    (await Revision.exists({
-      $or: [
-        { 'snapshot.cover': asset.url },
-        { 'snapshot.body': { $regex: pattern } },
-        {
-          $expr: {
-            $in: [
-              asset.url,
-              {
-                $map: {
-                  input: { $objectToArray: { $ifNull: ['$snapshot.fields', {}] } },
-                  as: 'pair',
-                  in: '$$pair.v',
-                },
-              },
-            ],
-          },
-        },
-      ],
-    }))
-  )
-    fail(409, 'This asset is referenced by content or an account.')
-  configure()
-  await cloud.uploader.destroy(asset.publicId, { invalidate: true })
-  await asset.deleteOne()
+  const asset = await db.connection.transaction(async (session) => {
+    const asset = await Media.findByIdAndUpdate(
+      req.params.id,
+      { $set: { deleting: true }, $inc: { __v: 1 } },
+      { session, returnDocument: 'after' },
+    )
+    if (!asset) fail(404, 'Asset not found.')
+    const draftUses = stringFieldMatches('payload', escapedUrl(asset.url))
+    if (
+      (await Content.exists(referenceFilter(asset.url, '', true)).session(session)) ||
+      (await User.exists({ avatar: asset.url }).session(session)) ||
+      (await Revision.exists(referenceFilter(asset.url, 'snapshot.', true)).session(session)) ||
+      (await WorkingDraft.exists(draftUses).session(session))
+    )
+      fail(409, 'This asset is referenced by content, an account, a revision or a working draft.')
+    configure()
+    return asset
+  })
+  const deletion = await cloud.uploader.destroy(asset.publicId, { invalidate: true })
+  if (!['ok', 'not found'].includes(deletion.result))
+    fail(503, 'Deletion could not be confirmed. Retry the deletion.')
+  await Media.deleteOne({ _id: asset._id, deleting: true })
   await record(res.locals.actor._id, 'media.delete', asset.id)
   ok(res)
 })

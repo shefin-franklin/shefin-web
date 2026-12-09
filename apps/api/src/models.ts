@@ -143,6 +143,7 @@ export const Media = model(
   new Schema(
     {
       publicId: required,
+      deleting: Boolean,
       url: required,
       bytes: Number,
       folder: String,

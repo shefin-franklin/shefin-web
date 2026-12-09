@@ -24,3 +24,7 @@ List public content with page, q, category, tag, series, author, from, to and so
 A simple future application can import api from @shefin/api-client and loginLink from @shefin/auth-client. Invoke api('/auth/me') at the start of protected navigation. On HTTP 401 send the browser to loginLink(location.href). Use /apps/{slug}/me and owned API routes for authorization. API routes must enforce every privileged operation regardless of what the client displays.
 
 GET /admin/export/{kind} accepts content, inbox or subscribers. The default response retains the success/data envelope and includes all matching rows. Append ?format=file for a JSON attachment or active-subscriber CSV. The response is private and requires the same scoped admin session as the corresponding records.
+
+### Media references
+
+`GET /admin/media/{id}/usage?page=1` returns up to 25 editable entries and a `more` flag. `POST /admin/media/{id}/replace` accepts `entry` (content ID), `version` (the listed entry’s `__v`) and `replacementUrl` (an existing library URL). Both operations require media management. The entry also requires its corresponding content management permission. A stale version returns HTTP 409.

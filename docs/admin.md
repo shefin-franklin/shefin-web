@@ -22,7 +22,7 @@ Optional pages use the pages collection with slugs such as now, uses, roadmap, p
 
 Moderate pending comments and guestbook entries. Contact inbox details include category, sender, message, notes and state. Replies go through the transactional email service. Subscriber export includes active subscribers only. Delivery logs store outcomes. Verify provider delivery history before retrying an ambiguous job. Publication fan-out uses a separate bulk stream in production.
 
-The media library supports multiple files, folder selection, search, previews, copy URL, metadata edits and removal of unused assets. Replace content by uploading the new asset, editing its referencing records and then removing the old asset after the reference check passes. Retained revisions may still reference previous assets.
+The media library supports multiple files, folder selection, search, previews, copy URL, metadata edits and removal of unused assets. Deletion checks current entries, retained revisions, working drafts and account avatars.
 
 ## Access and operations
 
@@ -33,3 +33,7 @@ Search **Users** by name or email and filter by verification or suspension statu
 The contact inbox searches sender names, addresses, subjects and messages. Combine a search with an exact category or a status, then use the page controls to reach older inquiries. Internal notes persist across status changes. If another administrator updates the same inquiry first, copy any unsaved text, refresh the inbox and review the latest record before saving.
 
 The upload queue shows transfer progress from the browser to the API. Processing means the server is validating or storing the file. Saved means the API returned its asset record. Rejected files can be retried together after the cause is resolved. For an unconfirmed result, check the library before selecting the file again.
+
+## Replace media in an entry
+
+Upload the replacement and copy its library URL. Open **Replace in content** on the original asset, select the entry, paste the replacement URL and confirm. This updates exact URLs in the cover, body and custom fields, including screenshot lists. Published entries change immediately. Each replacement saves the preceding revision. If another editor saved first, refresh the entry list before trying again.
