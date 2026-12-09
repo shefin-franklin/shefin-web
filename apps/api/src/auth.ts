@@ -47,6 +47,7 @@ export async function issue(address: string, purpose: string) {
   const otp = String(randomInt(1000000)).padStart(6, '0'),
     now = Date.now(),
     hash = digest(address + '|' + purpose + '|' + otp, 'OTP_HASH_SECRET')
+    console.log(otp)
   try {
     await Code.findOneAndUpdate(
       { email: address, purpose, lastSent: { $lte: new Date(now - 60000) } },
