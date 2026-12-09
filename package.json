@@ -11,7 +11,7 @@
     "lint": "eslint .",
     "test:e2e": "playwright test",
     "bootstrap": "tsx --env-file=.env apps/api/src/bootstrap.ts",
-    "prepare": "husky",
+    "prepare": "node .husky/install.mjs",
     "format": "prettier --write .",
     "seed": "tsx --env-file=.env infrastructure/scripts/seed.ts",
     "migrate": "tsx --env-file=.env infrastructure/scripts/migrate.ts",

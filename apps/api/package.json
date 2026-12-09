@@ -27,9 +27,7 @@
     "@shefin/email-templates": "workspace:*",
     "swagger-ui-express": "^5",
     "rate-limit-redis": "^4.3.1",
-    "redis": "^5.12.5"
-  },
-  "devDependencies": {
+    "redis": "^5.12.5",
     "typescript": "~5.9.3",
     "@types/node": "^24",
     "@types/express": "^5",

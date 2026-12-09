@@ -3,7 +3,7 @@ services:
     name: shefin-api
     runtime: node
     plan: free
-    buildCommand: corepack enable && pnpm install --prod=false --frozen-lockfile && pnpm --filter @shefin/api build
+    buildCommand: corepack enable && pnpm --filter @shefin/api... install --prod --frozen-lockfile && pnpm --filter @shefin/api build
     startCommand: pnpm --filter @shefin/api start
     healthCheckPath: /api/v1/health
     envVars:
