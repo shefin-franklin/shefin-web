@@ -21,6 +21,8 @@ age -d -i "$AGE_IDENTITY_FILE" "$ARCHIVE_FILE" |
 
 Replace the source namespace with the real database name. Verify document counts, indexes, public content and privileged sign-in. Revoke restored sessions and temporary challenges before enabling a restored production environment. Review pending delivery jobs against provider records. Store Cloudinary asset backups and service secrets separately. MongoDB backups contain references to those assets.
 
+For a local rehearsal, start the supplied MongoDB Compose service and install mongodump, mongorestore, age and age-keygen on PATH. From the repository root run `pnpm test:recovery`. The command creates two uniquely named disposable databases on loopback port 27018 and generates a temporary encryption identity. It invokes the real backup script, restores into the second database, compares documents and indexes, then cleans up its databases and temporary files.
+
 ## Diagnostics
 
 - A public 503 health response means the database connection is unavailable. Check Atlas network rules, user access, URI encoding and DNS. Do not expose detailed provider errors in public responses.

@@ -14,7 +14,8 @@
     "prepare": "husky",
     "format": "prettier --write .",
     "seed": "tsx --env-file=.env infrastructure/scripts/seed.ts",
-    "migrate": "tsx --env-file=.env infrastructure/scripts/migrate.ts"
+    "migrate": "tsx --env-file=.env infrastructure/scripts/migrate.ts",
+    "test:recovery": "tsx infrastructure/scripts/rehearse-backup.ts"
   },
   "devDependencies": {
     "typescript": "~5.9.3",
