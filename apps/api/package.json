@@ -28,5 +28,16 @@
     "swagger-ui-express": "^5",
     "rate-limit-redis": "^4.3.1",
     "redis": "^5.12.5"
+  },
+  "devDependencies": {
+    "typescript": "~5.9.3",
+    "@types/node": "^24",
+    "@types/express": "^5",
+    "@types/cookie-parser": "^1",
+    "@types/cors": "^2",
+    "@types/compression": "^1",
+    "@types/multer": "^2",
+    "@types/sanitize-html": "^2",
+    "@types/swagger-ui-express": "^4"
   }
 }
