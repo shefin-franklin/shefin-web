@@ -55,4 +55,19 @@ test('privileged SSO, editor, publication and real public article', async ({ pag
   await page.reload()
   await page.locator('summary').click()
   await expect(page.getByLabel('Internal notes')).toHaveValue('Saved internal note.')
+  await page.goto('http://localhost:5276/system')
+  await page.getByRole('combobox', { name: 'Export data' }).selectOption('inbox')
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByRole('button', { name: 'Download export' }).click(),
+  ])
+  expect(download.suggestedFilename()).toBe('shefin-inbox.json')
+  const stream = await download.createReadStream()
+  const chunks: Buffer[] = []
+  for await (const chunk of stream!) chunks.push(Buffer.from(chunk))
+  expect(JSON.parse(Buffer.concat(chunks).toString('utf8'))).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({ subject: 'Typography ' + device, notes: 'Saved internal note.' }),
+    ]),
+  )
 })

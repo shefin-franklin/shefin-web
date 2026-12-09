@@ -9,7 +9,7 @@ import {
   YAxis,
   Tooltip,
 } from 'recharts'
-import { api } from '@shefin/api-client'
+import { api, apiBase } from '@shefin/api-client'
 import { Form, Field, useData, Feedback, Empty } from '@shefin/ui'
 export function Analytics() {
   const [days, set] = useState('30'),
@@ -152,22 +152,19 @@ export function System() {
       <Form
         label="Download export"
         submit={async (d) => {
-          const k = d.get('kind'),
-            data = await api<Record<string, unknown>[]>('/admin/export/' + k)
-          const csv = (v: unknown) =>
-            '"' +
-            String(v ?? '')
-              .replace(/^[=+@-]/, "'$&")
-              .replaceAll('"', '""') +
-            '"'
-          const text =
-            k === 'subscribers'
-              ? 'Email,Subscribed\r\n' +
-                data.map((e) => [e.email, e.createdAt].map(csv).join(',')).join('\r\n')
-              : JSON.stringify(data, null, 2)
+          const kind = String(d.get('kind'))
+          const response = await fetch(
+            apiBase + '/admin/export/' + encodeURIComponent(kind) + '?format=file',
+            { credentials: 'include' },
+          )
+          if (!response.ok) {
+            const error = await response.json().catch(() => null)
+            throw Error(error?.error?.message || 'Unable to download the export.')
+          }
+          const file = await response.blob()
           const a = document.createElement('a')
-          a.href = URL.createObjectURL(new Blob([text]))
-          a.download = 'shefin-' + k + (k === 'subscribers' ? '.csv' : '.json')
+          a.href = URL.createObjectURL(file)
+          a.download = 'shefin-' + kind + (kind === 'subscribers' ? '.csv' : '.json')
           a.click()
           setTimeout(() => URL.revokeObjectURL(a.href), 1000)
           return 'Export downloaded.'

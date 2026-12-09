@@ -465,6 +465,33 @@ describe.sequential('centralized platform', () => {
     await read('/admin/users/directory', 'admin', cookie).expect(403)
     expect(Array.isArray((await read('/admin/users', 'admin', root)).body.data)).toBe(true)
   })
+  it('exports every inquiry across cursor batches and keeps subscriber credentials private', async () => {
+    await Inbox.insertMany(
+      Array.from({ length: 2003 }, (_, i) => ({ name: 'Export fixture', subject: 'Inquiry ' + i })),
+    )
+    const expected = await Inbox.countDocuments()
+    const download = await read('/admin/export/inbox?format=file', 'admin', root).expect(200)
+    expect(download.headers['content-disposition']).toContain('shefin-inbox.json')
+    expect(download.headers['cache-control']).toContain('no-store')
+    expect(download.body).toHaveLength(expected)
+    expect(new Set(download.body.map((r: { _id: string }) => r._id)).size).toBe(expected)
+    const legacy = await read('/admin/export/inbox', 'admin', root).expect(200)
+    expect(legacy.body.data).toEqual(download.body)
+    await Subscriber.create({
+      email: '+qa@example.invalid',
+      active: true,
+      verify: 'private-verification',
+      unsubscribe: 'private-unsubscribe',
+    })
+    await Subscriber.create({ email: 'unconfirmed@example.invalid', active: false })
+    const csv = await read('/admin/export/subscribers?format=file', 'admin', root).expect(200)
+    expect(csv.headers['content-type']).toContain('text/csv')
+    expect(csv.text).toContain('Email,Subscribed\r\n')
+    expect(csv.text).toContain(`"'+qa@example.invalid"`)
+    expect(csv.text).not.toMatch(/private-verification|private-unsubscribe|unconfirmed@example/)
+    await read('/admin/export/inbox?format=file', 'admin', cookie).expect(403)
+    await read('/admin/export/inbox?format=invalid', 'admin', root).expect(400)
+  })
   it('isolates future app scopes and revokes individual sessions', async () => {
     await Application.create({ slug: 'notes', name: 'Notes', origin: 'https://notes.shefin.dev' })
     await req

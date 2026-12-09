@@ -1,3 +1,4 @@
+import { exportRecords } from './exports.js'
 import { Router } from 'express'
 import { z } from 'zod'
 import { timingSafeEqual } from 'node:crypto'
@@ -11,8 +12,6 @@ import {
   Notification,
   Audit,
   Job,
-  Subscriber,
-  Inbox,
 } from './models.js'
 import { origins, fail, ok, digest, identity, limit, record } from './core.js'
 import { kind } from '../../../packages/validation/src/index.js'
@@ -171,17 +170,7 @@ extra.patch('/admin/guestbook/:id', async (req, res) => {
 extra.get('/admin/jobs', async (_req, res) =>
   ok(res, await Job.find().select('kind status tries due').sort({ updatedAt: -1 }).limit(100)),
 )
-extra.get('/admin/export/:kind', async (req, res) => {
-  const k = z.enum(['content', 'subscribers', 'inbox']).parse(req.params.kind)
-  const rows =
-    k === 'content'
-      ? await Content.find().limit(2000).lean()
-      : k === 'inbox'
-        ? await Inbox.find().limit(2000).lean()
-        : await Subscriber.find({ active: true }).select('email createdAt -_id').limit(2000).lean()
-  await record(res.locals.actor._id, 'export.' + k)
-  ok(res, rows)
-})
+extra.get('/admin/export/:kind', exportRecords)
 extra.put('/admin/settings/:key', async (req, res) => {
   const key = z
     .enum(['appearance', 'navigation', 'optionalPages', 'maintenance'])

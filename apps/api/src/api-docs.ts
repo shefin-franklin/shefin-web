@@ -88,6 +88,17 @@ for (const [tag, endpoints] of Object.entries(groups))
       tags: [tag],
       summary: method + ' ' + path,
       parameters: [
+        ...(path === '/admin/export/{kind}'
+          ? [
+              {
+                in: 'query',
+                name: 'format',
+                schema: { type: 'string', enum: ['file'] },
+                description:
+                  'Download a JSON file for content or inquiries, or a CSV file for active subscribers.',
+              },
+            ]
+          : []),
         ...(path === '/admin/users/directory'
           ? [
               { in: 'query', name: 'page', schema: { type: 'integer', minimum: 1, default: 1 } },
@@ -136,7 +147,14 @@ for (const [tag, endpoints] of Object.entries(groups))
           }
         : {}),
       responses: {
-        200: { description: 'Success envelope with data' },
+        200:
+          path === '/admin/export/{kind}'
+            ? {
+                description:
+                  'Complete snapshot. Returns the data envelope by default and an attachment with format=file.',
+                content: { 'application/json': {}, 'text/csv': { schema: { type: 'string' } } },
+              }
+            : { description: 'Success envelope with data' },
         400: { description: 'Invalid input' },
         401: { description: 'Sign-in required' },
         403: { description: 'Origin, MFA or permission rejected' },
