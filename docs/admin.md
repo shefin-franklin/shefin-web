@@ -31,3 +31,5 @@ The Access screen can create custom roles using the permission catalog in apps/a
 Search **Users** by name or email and filter by verification or suspension status. Results show 25 accounts per page. The **Access** form uses the same directory when selecting an account for a role assignment. Changing the search, status or page clears the selection.
 
 The contact inbox searches sender names, addresses, subjects and messages. Combine a search with an exact category or a status, then use the page controls to reach older inquiries. Internal notes persist across status changes. If another administrator updates the same inquiry first, copy any unsaved text, refresh the inbox and review the latest record before saving.
+
+The upload queue shows transfer progress from the browser to the API. Processing means the server is validating or storing the file. Saved means the API returned its asset record. Rejected files can be retried together after the cause is resolved. For an unconfirmed result, check the library before selecting the file again.

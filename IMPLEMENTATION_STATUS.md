@@ -8,7 +8,7 @@ The implementation was built in the empty shefin-web repository. The local test 
 | -------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
 | TypeScript and ESLint            | Passed across the workspace                                                                                          |
 | Unit, integration and edge tests | 26 passed                                                                                                            |
-| Browser tests                    | 8 passed across desktop and mobile viewports                                                                         |
+| Browser tests                    | 10 passed across desktop and mobile viewports                                                                        |
 | Production builds                | Portfolio, blog, auth, admin and API built successfully                                                              |
 | Production dependency audit      | No known advisories reported by pnpm at verification                                                                 |
 | Visual inspection                | Portfolio rendered with the supplied biography, original configurable terrain illustration, education and navigation |
@@ -38,6 +38,6 @@ The implementation was built in the empty shefin-web repository. The local test 
 - Live Atlas, Mailtrap, Cloudinary, Turnstile, Cloudflare Pages, Render and custom domains have not been provisioned or verified. No external credentials or owner résumé were supplied. Provider-controlled quotas, deliverability, DNS, TLS and actual charges remain deployment checks.
 - The local encrypted recovery rehearsal restored three documents across two collections, including a unique index. Repeat the rehearsal with the owner’s Atlas database, backup key custody and access settings before launch.
 - Common administrator views use bounded lists. Content browsing, the contact inbox and the admin account directory support pagination. Content, inbox and active-subscriber exports now cover all matching records. Database backups remain necessary for full recovery.
-- Media upload progress is per file. Replacing an asset requires uploading its successor and changing references.
+- Replacing an asset requires uploading its successor and changing references.
 - Optional third-party OAuth, passwordless sign-in, category following and a distributed Redis rate-limit store are not configured. The supplied deployment targets a single API instance.
 - The production editor is lazy-loaded. Its bundled editing libraries exceed Vite’s default 500 kB uncompressed chunk advisory.
