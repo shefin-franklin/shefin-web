@@ -28,6 +28,7 @@ export interface Identity {
   email: string
   name: string
   role: string
+  mfaEnabled?: boolean
   mfa: boolean
   username?: string
   newsletter?: boolean

@@ -171,6 +171,21 @@ describe.sequential('centralized platform', () => {
       .expect(401)
     await read('/admin/overview', 'admin', root).expect(200)
   })
+  it('allows a single-factor admin session only while MFA enforcement is disabled', async () => {
+    vi.stubEnv('MFA_ENABLED', 'false')
+    try {
+      const r = await write('/auth/login')
+        .send({ email: 'admin@example.invalid', password: pass })
+        .expect(200)
+      expect(r.body.data.mfa).toBe(false)
+      const session = cookieOf(r)
+      await read('/admin/overview', 'admin', session).expect(200)
+      vi.stubEnv('MFA_ENABLED', 'true')
+      await read('/admin/overview', 'admin', session).expect(403)
+    } finally {
+      vi.unstubAllEnvs()
+    }
+  })
   it('signs in once with a purpose-bound email code and enforces account MFA', async () => {
     for (const address of [addr, 'admin@example.invalid']) {
       await write('/auth/email-login').send({ email: address }).expect(200)

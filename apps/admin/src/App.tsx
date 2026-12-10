@@ -292,7 +292,7 @@ export default function App() {
     if ((me.error as { status?: number } | null)?.status === 401) location.replace(loginLink())
   }, [me.error])
   if (me.isPending) return <p>Checking access…</p>
-  if (!me.data?.mfa || me.data.role === 'user')
+  if (!me.data || (me.data.mfaEnabled !== false && !me.data.mfa) || me.data.role === 'user')
     return (
       <>
         <Title kicker="Administration" title="Administrator sign-in">

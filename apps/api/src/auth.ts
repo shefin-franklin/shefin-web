@@ -9,6 +9,7 @@ import { z } from 'zod'
 import { email, password } from '../../../packages/validation/src/index.js'
 import { Code, User, Session, Interaction, Application, Comment, db } from './models.js'
 import {
+  mfaEnabled,
   origins,
   cookie,
   prod,
@@ -35,6 +36,7 @@ const publicUser = (u: InstanceType<typeof User>, mfa = false) => ({
   githubLinked: Boolean(u.githubId),
   role: u.role,
   newsletter: u.newsletter,
+  mfaEnabled: mfaEnabled(),
   mfa,
 })
 const generic = 'If eligible, your account will receive an email.'
@@ -195,7 +197,7 @@ export async function signIn(
   remember = false,
 ) {
   let mfa = false
-  if (user.role !== 'user' || user.totp) {
+  if (mfaEnabled() && (user.role !== 'user' || user.totp)) {
     if (!user.totp || !code) fail(401, 'An authenticator code is required.')
     if (code.length === 16) {
       const result = await User.updateOne(

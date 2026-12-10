@@ -5,6 +5,7 @@ import type { Request, Response, NextFunction } from 'express'
 import { rateLimit } from 'express-rate-limit'
 import { Audit, Session, User, Quota, MailLog, Application, Content } from './models.js'
 import { template } from '../../../packages/email-templates/src/index.js'
+export const mfaEnabled = () => process.env.MFA_ENABLED !== 'false'
 export const prod = process.env.NODE_ENV === 'production'
 export const sites = ['portfolio', 'blog', 'auth', 'admin'] as const
 export const origins = Object.fromEntries(
@@ -80,7 +81,7 @@ export function admin(req: Request, res: Response, next: NextFunction) {
     if (req.get('origin') !== origins.admin) fail(403, 'Admin application required.')
     const { user, session } = await identity(req)
     const allowed = await grants(user.role)
-    if (!session.mfa) fail(403, 'Privileged access and MFA required.')
+    if (mfaEnabled() && !session.mfa) fail(403, 'Privileged access and MFA required.')
     if (!allowed.includes(requirement(req.path))) {
       const parts = req.path.split('/').filter(Boolean)
       const [module, kind, id, action] = parts

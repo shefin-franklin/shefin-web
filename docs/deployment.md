@@ -64,3 +64,9 @@ Cloudflare’s published Free Pages table lists 500 builds per month, one concur
 Verify a domain property in Google Search Console using its generated TXT record. Submit https://www.shefin.dev/sitemap.xml and https://blog.shefin.dev/sitemap.xml. Each sitemap lists public entries directly through 1,000 posts or projects. Larger sites return a sitemap index linking numbered XML files on the same domain. The journal also exposes /rss.xml. Fetch a published article with JavaScript disabled and inspect its title, canonical URL, Open Graph tags, structured data and visible text. Rename it and verify the old path sends HTTP 301. Check a draft returns 404, a revoked preview expires, and admin/account responses carry noindex.
 
 Before announcing the site, exercise registration, password reset, cross-subdomain login, admin MFA, one contact submission, one image upload, one publication and a subscribed email with owner-controlled test accounts. Review provider dashboards for actual usage and confirm billing remains on free plans.
+
+### Vercel frontend routing
+
+Create one Vercel project per frontend and set its Root Directory to the matching apps/portfolio, apps/blog, apps/auth or apps/admin directory. Each directory includes a vercel.json that serves the Vite shell for application routes after checking for static files. Redeploy after changing the root. Cloudflare Pages Functions for server-rendered SEO and feeds require a separate integration on Vercel.
+
+The API enforces MFA by default. Set MFA_ENABLED=false on the API to allow single-factor sign-in across all accounts, including administrators. During startup seeding the TOTP key is then optional. Enroll newly seeded administrators in Account → Security before restoring MFA_ENABLED=true. Restoring enforcement requires a fresh MFA login for admin sessions created during the override.

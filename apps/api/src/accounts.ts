@@ -17,6 +17,7 @@ import {
   identity,
   fail,
   ok,
+  mfaEnabled,
   origins,
   seal,
   open,
@@ -185,7 +186,8 @@ accounts.put('/admin/assignments/:id', async (req, res) => {
         !(await Role.exists({ slug: v.role })))
     )
       fail(400, 'Unknown role.')
-    if (v.role !== 'user' && !target.totp) fail(400, 'Enroll the account in TOTP first.')
+    if (mfaEnabled() && v.role !== 'user' && !target.totp)
+      fail(400, 'Enroll the account in TOTP first.')
     await User.updateOne(
       { _id: target._id, role: { $ne: 'admin' } },
       { $set: { role: v.role }, $inc: { authVersion: 1 } },
