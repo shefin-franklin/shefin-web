@@ -1,8 +1,24 @@
 import { Badge } from '../studio/ui/badge'
 import { Button } from '../studio/ui/button'
-import { Card, CardHeader, CardDescription, CardTitle, CardContent } from '../studio/ui/card'
+import { Card, CardContent } from '../studio/ui/card'
 import { Link } from 'react-router-dom'
-import { BadgeCheck, BookOpen, Eye, FolderOpen, Mail, Users } from 'lucide-react'
+import {
+  ArrowDownRight,
+  ArrowRight,
+  ArrowUpRight,
+  BadgeCheck,
+  BookOpen,
+  CalendarClock,
+  Eye,
+  FilePenLine,
+  FolderOpen,
+  Inbox,
+  Mail,
+  MessageSquare,
+  Plus,
+  RefreshCw,
+  Users,
+} from 'lucide-react'
 import { Empty, Feedback, Loading } from '@shefin/ui'
 import { useDashboard } from '../hooks/useDashboard'
 import { ContentCharts } from '../components/ContentCharts'
@@ -11,16 +27,16 @@ import './overview.css'
 const metrics = [
   { key: 'articles', label: 'Published articles', to: '/content/posts', Icon: BookOpen },
   { key: 'projects', label: 'Portfolio projects', to: '/content/projects', Icon: FolderOpen },
+  { key: 'views', label: 'Article views', to: '/analytics', Icon: Eye },
+  { key: 'subscribers', label: 'Active subscribers', to: '/subscribers', Icon: Mail },
   { key: 'users', label: 'Accounts', to: '/users', Icon: Users },
   { key: 'verified', label: 'Verified accounts', to: '/users', Icon: BadgeCheck },
-  { key: 'subscribers', label: 'Active subscribers', to: '/subscribers', Icon: Mail },
-  { key: 'views', label: 'Article views', to: '/analytics', Icon: Eye },
 ]
 const queues = [
-  ['drafts', 'Article drafts', '/content/posts'],
-  ['scheduled', 'Scheduled articles', '/content/posts'],
-  ['comments', 'Pending comments', '/comments'],
-  ['inquiries', 'Unread inquiries', '/inbox'],
+  { key: 'drafts', label: 'Article drafts', to: '/content/posts', Icon: FilePenLine },
+  { key: 'scheduled', label: 'Scheduled articles', to: '/content/posts', Icon: CalendarClock },
+  { key: 'comments', label: 'Pending comments', to: '/comments', Icon: MessageSquare },
+  { key: 'inquiries', label: 'Unread inquiries', to: '/inbox', Icon: Inbox },
 ]
 const activity = [
   ['newUsers', 'Registrations'],
@@ -35,14 +51,15 @@ export function Overview() {
   const refreshing = totals.isFetching || week.isFetching || posts.isFetching || traffic.isFetching
   const weekly = week.data
   const peak = weekly ? Math.max(1, ...activity.map(([key]) => weekly[key])) : 1
+
   return (
     <div className="cms-overview">
-      <header className="sectionHead overview-header">
+      <header className="overview-header">
         <div>
-          <h1 className="studio-heading">Overview</h1>
-          <p>Track publishing, audience activity, and work awaiting review.</p>
+          <h1>Overview</h1>
+          <p>Manage publishing, review your inbox, and track your audience.</p>
         </div>
-        <div className="actions">
+        <div className="overview-actions">
           <Button
             variant="outline"
             type="button"
@@ -54,130 +71,172 @@ export function Overview() {
               void traffic.refetch()
             }}
           >
+            <RefreshCw aria-hidden="true" />
             {refreshing ? 'Refreshing…' : 'Refresh overview'}
           </Button>
           <Button asChild>
-            <Link to="/content/posts?create=1">New article</Link>
+            <Link to="/content/posts?create=1">
+              <Plus aria-hidden="true" /> New article
+            </Link>
           </Button>
         </div>
       </header>
+
       {totals.error ? (
-        <Feedback error={totals.error} />
+        <Feedback error={totals.error} retry={() => void totals.refetch()} />
       ) : !totals.data ? (
         <Loading label="Loading overview…" />
       ) : (
-        <>
-          <div className="overview-metrics">
-            {metrics.map(({ key, label, to, Icon }) => (
-              <Link className="overview-metric rounded-xl" key={key} to={to}>
-                <Card className="h-full bg-card shadow-xs">
-                  <CardHeader>
-                    <CardTitle>
-                      <span className="flex size-7 items-center justify-center rounded-lg border border-border bg-muted text-muted-foreground">
-                        <Icon className="size-4" aria-hidden="true" />
-                      </span>
-                    </CardTitle>
-                    <CardDescription>{label}</CardDescription>
-                  </CardHeader>
-                  <CardContent className="text-3xl leading-none font-medium tracking-tight tabular-nums">
-                    {totals.data[key].toLocaleString()}
-                  </CardContent>
-                </Card>
-              </Link>
-            ))}
-          </div>
-        </>
-      )}
-      {totals.data && (
-        <Card>
-          <CardContent>
-            <section className="editorial-queue">
-              <h3>Editorial queue</h3>
-              <div className="queue-links">
-                {queues.map(([key, label, to]) => (
-                  <Link className="listitem" to={to} key={key}>
-                    {label}
-                    <strong>{totals.data[key]}</strong>
-                  </Link>
-                ))}
+        <div className="overview-metrics" role="group" aria-label="Workspace totals">
+          {metrics.map(({ key, label, to, Icon }) => (
+            <Link className="overview-metric" key={key} to={to}>
+              <div className="overview-metric-top">
+                <span className="overview-tile-icon">
+                  <Icon size={17} aria-hidden="true" />
+                </span>
+                <ArrowUpRight size={15} aria-hidden="true" />
               </div>
+              <strong>{totals.data[key].toLocaleString()}</strong>
+              <span>{label}</span>
+            </Link>
+          ))}
+        </div>
+      )}
+
+      <div className="overview-work">
+        <Card className="overview-panel">
+          <CardContent>
+            <section aria-labelledby="editorial-queue">
+              <div className="overview-panel-heading">
+                <h2 id="editorial-queue">Editorial queue</h2>
+                <p>Items to review or prepare for publication.</p>
+              </div>
+              {totals.error ? (
+                <Feedback error={totals.error} />
+              ) : !totals.data ? (
+                <Loading label="Loading editorial queue…" />
+              ) : (
+                <ul className="overview-rows">
+                  {queues.map(({ key, label, to, Icon }) => (
+                    <li key={key}>
+                      <Link className="overview-queue-row" to={to}>
+                        <span className="overview-row-icon">
+                          <Icon size={15} aria-hidden="true" />
+                        </span>
+                        <span>{label}</span>
+                        <strong>{totals.data[key].toLocaleString()}</strong>
+                        <ArrowRight size={15} aria-hidden="true" />
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              )}
             </section>
           </CardContent>
         </Card>
-      )}
-      <ContentCharts traffic={traffic} posts={posts} days={days} setDays={setDays} />
-      {week.error ? (
-        <Feedback error={week.error} />
-      ) : !weekly ? (
-        <Loading label="Loading activity…" />
-      ) : (
-        <div className="cms-columns">
-          <Card>
-            <CardContent>
-              <section>
-                <h3>Last seven days</h3>
-                {activity.map(([key, label]) => (
-                  <div className="cms-bar" key={key}>
-                    <span>{label}</span>
-                    <strong>{weekly[key]}</strong>
-                    <meter aria-label={label} min={0} max={peak} value={weekly[key]} />
-                  </div>
-                ))}
-                <Link to="/jobs">Failed email deliveries · {weekly.emails}</Link>
-              </section>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardContent>
-              <section>
-                <h3>Recent activity</h3>
-                {weekly.events.length ? (
-                  weekly.events.map((event) => (
-                    <div className="cms-event" key={event._id}>
-                      <strong>{event.action}</strong>
-                      <time dateTime={event.createdAt}>
-                        {new Date(event.createdAt).toLocaleString()}
-                      </time>
-                    </div>
-                  ))
-                ) : (
-                  <Empty>No recent activity.</Empty>
-                )}
-                <Link to="/audit">View audit log</Link>
-              </section>
-            </CardContent>
-          </Card>
-        </div>
-      )}
-      <div>
-        <Card>
+
+        <Card className="overview-panel">
           <CardContent>
-            <section>
-              <div className="cms-card-head">
-                <h3>Recent posts</h3>
-                <Link to="/content/posts">Manage articles</Link>
+            <section aria-labelledby="recent-posts">
+              <div className="overview-panel-heading overview-panel-heading-split">
+                <h2 id="recent-posts">Recent posts</h2>
+                <Link className="overview-text-link" to="/content/posts">
+                  Manage articles <ArrowUpRight size={14} aria-hidden="true" />
+                </Link>
               </div>
               {posts.error ? (
                 <Feedback error={posts.error} />
               ) : posts.isPending ? (
-                <Loading />
+                <Loading label="Loading recent posts…" />
               ) : !posts.data.length ? (
                 <Empty>No posts yet.</Empty>
               ) : (
-                posts.data.slice(0, 5).map((post) => (
-                  <div className="cms-post" key={post._id}>
-                    <div>
-                      <strong>{post.title}</strong>
-                      <small>{post.category || 'Uncategorized'}</small>
-                    </div>
-                    <Badge variant="secondary">{post.status}</Badge>
-                  </div>
-                ))
+                <ul className="overview-rows">
+                  {posts.data.slice(0, 5).map((post) => (
+                    <li className="overview-post-row" key={post._id}>
+                      <div>
+                        <strong>{post.title}</strong>
+                        <small>{post.category || 'Uncategorized'}</small>
+                      </div>
+                      <Badge
+                        variant="secondary"
+                        className="overview-post-status"
+                        data-status={post.status}
+                      >
+                        {post.status}
+                      </Badge>
+                    </li>
+                  ))}
+                </ul>
               )}
             </section>
           </CardContent>
         </Card>
       </div>
+
+      <ContentCharts traffic={traffic} posts={posts} days={days} setDays={setDays} />
+
+      {week.error ? (
+        <Feedback error={week.error} retry={() => void week.refetch()} />
+      ) : !weekly ? (
+        <Loading label="Loading activity…" />
+      ) : (
+        <div className="overview-activity">
+          <Card className="overview-panel">
+            <CardContent>
+              <section aria-labelledby="weekly-activity">
+                <div className="overview-panel-heading">
+                  <h2 id="weekly-activity">Last seven days</h2>
+                </div>
+                <ul className="overview-bars">
+                  {activity.map(([key, label]) => (
+                    <li key={key}>
+                      <span>{label}</span>
+                      <strong>{weekly[key].toLocaleString()}</strong>
+                      <meter aria-label={label} min={0} max={peak} value={weekly[key]} />
+                    </li>
+                  ))}
+                </ul>
+                <Link className="overview-text-link" to="/jobs">
+                  Failed email deliveries · {weekly.emails.toLocaleString()}
+                  <ArrowUpRight size={14} aria-hidden="true" />
+                </Link>
+              </section>
+            </CardContent>
+          </Card>
+          <Card className="overview-panel">
+            <CardContent>
+              <section aria-labelledby="recent-activity">
+                <div className="overview-panel-heading overview-panel-heading-split">
+                  <h2 id="recent-activity">Recent activity</h2>
+                  <Link className="overview-text-link" to="/audit">
+                    View audit log <ArrowUpRight size={14} aria-hidden="true" />
+                  </Link>
+                </div>
+                {weekly.events.length ? (
+                  <ul className="overview-rows">
+                    {weekly.events.map((event) => (
+                      <li className="overview-event" key={event._id}>
+                        <span className="overview-row-icon">
+                          <ArrowDownRight size={15} aria-hidden="true" />
+                        </span>
+                        <div>
+                          <strong>{event.action}</strong>
+                          <time dateTime={event.createdAt}>
+                            {new Date(event.createdAt).toLocaleString()}
+                          </time>
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <Empty>No recent activity.</Empty>
+                )}
+              </section>
+            </CardContent>
+          </Card>
+        </div>
+      )}
     </div>
   )
 }

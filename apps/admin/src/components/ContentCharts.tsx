@@ -52,11 +52,11 @@ export function ContentCharts({
   })
   return (
     <div className="cms-chart-grid">
-      <Card>
+      <Card className="overview-panel">
         <CardContent>
           <section>
-            <div className="cms-card-head">
-              <h3>Content performance</h3>
+            <div className="cms-card-head overview-panel-heading overview-panel-heading-split">
+              <h2>Content performance</h2>
               <NativeSelect
                 aria-label="Traffic date range"
                 value={days}
@@ -85,12 +85,19 @@ export function ContentCharts({
                     <CartesianGrid stroke="var(--line)" vertical={false} />
                     <XAxis dataKey="date" minTickGap={24} />
                     <YAxis allowDecimals={false} width={36} />
-                    <Tooltip />
+                    <Tooltip
+                      contentStyle={{
+                        background: 'var(--card)',
+                        borderColor: 'var(--line)',
+                        color: 'var(--ink)',
+                      }}
+                      itemStyle={{ color: 'var(--ink)' }}
+                    />
                     <Line
                       name="Page views"
                       type="monotone"
                       dataKey="views"
-                      stroke={colors[0]}
+                      stroke="var(--overview-accent)"
                       strokeWidth={2.5}
                       dot={false}
                     />
@@ -101,10 +108,12 @@ export function ContentCharts({
           </section>
         </CardContent>
       </Card>
-      <Card>
+      <Card className="overview-panel">
         <CardContent>
           <section>
-            <h3>Content by category</h3>
+            <div className="overview-panel-heading">
+              <h2>Content by category</h2>
+            </div>
             {posts.error ? (
               <Feedback error={posts.error} />
             ) : posts.isPending ? (
@@ -124,7 +133,14 @@ export function ContentCharts({
                       tickFormatter={(value) => String(value).slice(0, 12)}
                     />
                     <YAxis allowDecimals={false} width={32} />
-                    <Tooltip />
+                    <Tooltip
+                      contentStyle={{
+                        background: 'var(--card)',
+                        borderColor: 'var(--line)',
+                        color: 'var(--ink)',
+                      }}
+                      itemStyle={{ color: 'var(--ink)' }}
+                    />
                     <Bar name="Articles" dataKey="articles" radius={[5, 5, 0, 0]}>
                       {categories.slice(0, 6).map((row, i) => (
                         <Cell key={row.category} fill={colors[i]} />
