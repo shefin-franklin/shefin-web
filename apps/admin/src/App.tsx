@@ -3,7 +3,7 @@ import { Contents } from './pages/Contents'
 import { Records } from './pages/Records'
 import { Inbox } from './pages/Inbox'
 import { UserDirectory } from './pages/UserDirectory'
-import { useEffect, lazy } from 'react'
+import { useEffect, useState, lazy } from 'react'
 import { NavLink, Routes, Route } from 'react-router-dom'
 import { loginLink } from '@shefin/auth-client'
 import { Sidebar, Loading, Feedback, Title, useData, NotFound } from '@shefin/ui'
@@ -32,6 +32,53 @@ const kinds = [
   'tags',
   'series',
 ]
+const navigation = {
+  Portfolio: kinds.slice(0, 10),
+  Journal: kinds.slice(10),
+  Community: ['media', 'comments', 'guestbook', 'inbox', 'subscribers'],
+  Administration: ['users', 'apps', 'roles', 'access', 'sessions'],
+  Operations: ['analytics', 'audit', 'email-logs', 'jobs', 'system', 'templates', 'usage'],
+}
+function WorkspaceLinks() {
+  const [filter, setFilter] = useState('')
+  const query = filter.trim().toLowerCase()
+  const matches = Object.entries(navigation)
+    .map(([group, items]): [string, string[]] => [
+      group,
+      items.filter(
+        (item) => group.toLowerCase().includes(query) || item.replaceAll('-', ' ').includes(query),
+      ),
+    ])
+    .filter(([, items]) => items.length)
+  return (
+    <>
+      <input
+        className="rail-search"
+        type="search"
+        aria-label="Find a workspace page"
+        placeholder="Find a page…"
+        value={filter}
+        onChange={(event) => setFilter(event.target.value)}
+      />
+      {'overview'.includes(query) && (
+        <NavLink to="/" end>
+          Overview
+        </NavLink>
+      )}
+      {matches.map(([label, items]) => (
+        <nav className="sidebarGroup" aria-label={label} key={label}>
+          <h2>{label}</h2>
+          {items.map((k) => (
+            <NavLink key={k} to={kinds.includes(k) ? '/content/' + k : '/' + k}>
+              {k.replaceAll('-', ' ')}
+            </NavLink>
+          ))}
+        </nav>
+      ))}
+      {!matches.length && !'overview'.includes(query) && <p role="status">No matching pages.</p>}
+    </>
+  )
+}
 export default function App() {
   const me = useData<Identity>('/auth/me')
   useEffect(() => {
@@ -56,33 +103,7 @@ export default function App() {
     <>
       <div className="sidebarLayout">
         <Sidebar label="Workspace navigation">
-          <NavLink to="/" end>
-            Overview
-          </NavLink>
-          {Object.entries({
-            Portfolio: kinds.slice(0, 10),
-            Journal: kinds.slice(10),
-            Community: ['media', 'comments', 'guestbook', 'inbox', 'subscribers'],
-            Administration: ['users', 'apps', 'roles', 'access', 'sessions'],
-            Operations: [
-              'analytics',
-              'audit',
-              'email-logs',
-              'jobs',
-              'system',
-              'templates',
-              'usage',
-            ],
-          }).map(([label, items]) => (
-            <nav className="sidebarGroup" aria-label={label} key={label}>
-              <h2>{label}</h2>
-              {items.map((k) => (
-                <NavLink key={k} to={kinds.includes(k) ? '/content/' + k : '/' + k}>
-                  {k.replaceAll('-', ' ')}
-                </NavLink>
-              ))}
-            </nav>
-          ))}
+          <WorkspaceLinks />
         </Sidebar>
         <section className="workspace-content">
           <Title title="Workspace" />

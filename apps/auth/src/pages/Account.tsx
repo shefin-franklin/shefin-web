@@ -1,9 +1,18 @@
+import { UserRound, ShieldCheck, Monitor, PanelsTopLeft, Bell, LockKeyhole } from 'lucide-react'
 import Security, { Notices } from './Security'
 import { useEffect } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
 import { api, origins } from '@shefin/api-client'
 import { Sidebar, Loading, Form, Field, Title, useData, Feedback, NotFound } from '@shefin/ui'
 import type { Identity } from '@shefin/types'
+const accountLinks = {
+  profile: UserRound,
+  security: ShieldCheck,
+  sessions: Monitor,
+  apps: PanelsTopLeft,
+  notifications: Bell,
+  privacy: LockKeyhole,
+}
 function Sessions() {
   const q = useData<{ _id: string; agent: string; createdAt: string }[]>('/auth/sessions')
   return (
@@ -74,9 +83,9 @@ export function Account() {
       </Title>
       <div className="sidebarLayout">
         <Sidebar label="Account navigation">
-          {['profile', 'security', 'sessions', 'apps', 'notifications', 'privacy'].map((s) => (
+          {Object.entries(accountLinks).map(([s, Icon]) => (
             <NavLink key={s} to={'/account/' + s}>
-              {s}
+              <Icon size={16} aria-hidden="true" /> {s}
             </NavLink>
           ))}
           {u.role !== 'user' && <a href={origins.admin}>Administration ↗</a>}

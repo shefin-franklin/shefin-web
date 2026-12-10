@@ -957,3 +957,25 @@ dialog::backdrop {
 .reading .zoom img {
   display: block;
 }
+.sidebar a[aria-current='page'] {
+  box-shadow: inset 3px 0 currentColor;
+}
+.sidebar a:has(> svg)::before {
+  display: none;
+}
+.sidebar a svg {
+  flex-shrink: 0;
+}
+.rail-search {
+  width: 100%;
+  min-width: 0;
+  padding: 0.55rem 0.7rem;
+  background: var(--bg);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+}
+.railLinks > p[role='status'] {
+  color: inherit;
+  margin: 0.5rem;
+}

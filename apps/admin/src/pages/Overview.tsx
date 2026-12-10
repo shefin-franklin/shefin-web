@@ -71,6 +71,19 @@ export function Overview() {
           </div>
         </>
       )}
+      {totals.data && (
+        <section className="panel editorial-queue">
+          <h3>Editorial queue</h3>
+          <div className="queue-links">
+            {queues.map(([key, label, to]) => (
+              <Link className="listitem" to={to} key={key}>
+                {label}
+                <strong>{totals.data[key]}</strong>
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
       <ContentCharts traffic={traffic} posts={posts} days={days} setDays={setDays} />
       {week.error ? (
         <Feedback error={week.error} />
@@ -107,7 +120,7 @@ export function Overview() {
           </section>
         </div>
       )}
-      <div className="cms-chart-grid">
+      <div>
         <section className="panel">
           <div className="cms-card-head">
             <h3>Recent posts</h3>
@@ -131,17 +144,6 @@ export function Overview() {
             ))
           )}
         </section>
-        {totals.data && (
-          <section className="panel">
-            <h3>Editorial queue</h3>
-            {queues.map(([key, label, to]) => (
-              <Link className="listitem" to={to} key={key}>
-                {label}
-                <strong>{totals.data[key]}</strong>
-              </Link>
-            ))}
-          </section>
-        )}
       </div>
     </div>
   )
