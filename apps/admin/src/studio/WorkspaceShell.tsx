@@ -1,71 +1,19 @@
 import { NativeSelect } from './ui/native-select'
 import { useEffect, useState, type ReactNode } from 'react'
-import { Link, useLocation } from 'react-router-dom'
-import { Layers3, ExternalLink, SunMoon, X } from 'lucide-react'
-import { origins } from '@shefin/api-client'
-import {
-  Sidebar,
-  SidebarFooter,
-  SidebarHeader,
-  SidebarInset,
-  SidebarProvider,
-  SidebarTrigger,
-  useSidebar,
-} from './ui/sidebar'
+import { useLocation } from 'react-router-dom'
+import { SunMoon } from 'lucide-react'
+import type { Identity } from '@shefin/types'
+import { WorkspaceSidebar } from './navigation/WorkspaceSidebar'
+import { SidebarInset, SidebarProvider, SidebarTrigger } from './ui/sidebar'
 import { Button } from './ui/button'
 import { Separator } from './ui/separator'
 
-function Navigation({ links, name }: { links: ReactNode; name: string }) {
-  const { isMobile, setOpenMobile } = useSidebar()
-  const location = useLocation()
-  useEffect(() => setOpenMobile(false), [location.key, setOpenMobile])
-  return (
-    <Sidebar variant="inset">
-      <aside aria-label="Workspace navigation" className="studio-navigation">
-        <SidebarHeader>
-          <Link className="studio-brand" to="/">
-            <span>
-              <Layers3 size={19} aria-hidden="true" />
-            </span>
-            Shefin Studio
-          </Link>
-          {isMobile && (
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              className="studio-close-navigation"
-              aria-label="Close workspace navigation"
-              onClick={() => setOpenMobile(false)}
-            >
-              <X aria-hidden="true" />
-            </Button>
-          )}
-        </SidebarHeader>
-        {links}
-        <SidebarFooter>
-          <a className="studio-account" href={origins.auth + '/account'}>
-            <b>{name.slice(0, 1).toUpperCase()}</b>
-            <span>
-              <span className="studio-account-name" title={name}>
-                {name}
-              </span>
-              <small>Account settings</small>
-            </span>
-            <ExternalLink size={14} aria-hidden="true" />
-          </a>
-        </SidebarFooter>
-      </aside>
-    </Sidebar>
-  )
-}
 export function WorkspaceShell({
   children,
-  links,
-  name,
+  user,
 }: {
   children: ReactNode
-  links: ReactNode
-  name: string
+  user: Pick<Identity, 'name' | 'email'>
 }) {
   const [preset, setPreset] = useState(() => localStorage.getItem('studio-preset') || 'default')
   useEffect(() => {
@@ -97,7 +45,7 @@ export function WorkspaceShell({
       <a href="#workspace-content" className="skip">
         Skip to content
       </a>
-      <Navigation links={links} name={name} />
+      <WorkspaceSidebar user={user} />
       <SidebarInset className="min-w-0">
         <header className="studio-topbar">
           <SidebarTrigger aria-label="Workspace navigation" />

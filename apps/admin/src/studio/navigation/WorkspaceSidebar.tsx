@@ -1,0 +1,142 @@
+// Adapted from Studio Admin's app-sidebar and nav-user. See third_party/studio-admin/LICENSE.
+import { useEffect } from 'react'
+import { Link, useLocation } from 'react-router-dom'
+import { Avatar, DropdownMenu } from 'radix-ui'
+import { CircleUser, EllipsisVertical, Layers3, Monitor, ShieldCheck, X } from 'lucide-react'
+import { origins } from '@shefin/api-client'
+import type { Identity } from '@shefin/types'
+import { Button } from '../ui/button'
+import { TooltipProvider } from '../ui/tooltip'
+import {
+  Sidebar,
+  SidebarContent,
+  SidebarFooter,
+  SidebarHeader,
+  SidebarMenu,
+  SidebarMenuButton,
+  SidebarMenuItem,
+  useSidebar,
+} from '../ui/sidebar'
+import { WorkspaceNav, sidebarPopup, sidebarPopupItem } from './WorkspaceNav'
+
+type SidebarUser = Pick<Identity, 'name' | 'email'>
+
+function WorkspaceAccount({ user }: { user: SidebarUser }) {
+  const { isMobile } = useSidebar()
+  const name = user.name || 'Administrator'
+  const initials = name
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => part.charAt(0))
+    .join('')
+    .toUpperCase()
+
+  return (
+    <SidebarMenu>
+      <SidebarMenuItem>
+        <DropdownMenu.Root>
+          <DropdownMenu.Trigger asChild>
+            <SidebarMenuButton
+              size="lg"
+              className="data-[state=open]:bg-sidebar-accent"
+              tooltip="Account settings"
+              aria-label="Account settings"
+            >
+              <Avatar.Root
+                className="grid size-8 shrink-0 place-items-center rounded-lg bg-sidebar-accent text-xs font-medium"
+                aria-hidden="true"
+              >
+                <Avatar.Fallback>{initials}</Avatar.Fallback>
+              </Avatar.Root>
+              <div className="grid min-w-0 flex-1 text-left text-sm leading-tight group-data-[collapsible=icon]:hidden">
+                <span className="truncate font-medium" title={name}>
+                  {name}
+                </span>
+                <span className="truncate text-xs text-muted-foreground" title={user.email}>
+                  {user.email}
+                </span>
+              </div>
+              <EllipsisVertical
+                className="ml-auto group-data-[collapsible=icon]:hidden"
+                aria-hidden="true"
+              />
+            </SidebarMenuButton>
+          </DropdownMenu.Trigger>
+          <DropdownMenu.Portal>
+            <DropdownMenu.Content
+              className={sidebarPopup + ' min-w-56'}
+              side={isMobile ? 'top' : 'right'}
+              align="end"
+              sideOffset={4}
+            >
+              <DropdownMenu.Item asChild className={sidebarPopupItem}>
+                <a href={origins.auth + '/account'}>
+                  <CircleUser size={16} aria-hidden="true" /> Account
+                </a>
+              </DropdownMenu.Item>
+              <DropdownMenu.Item asChild className={sidebarPopupItem}>
+                <a href={origins.auth + '/account/security'}>
+                  <ShieldCheck size={16} aria-hidden="true" /> Security
+                </a>
+              </DropdownMenu.Item>
+              <DropdownMenu.Item asChild className={sidebarPopupItem}>
+                <a href={origins.auth + '/account/sessions'}>
+                  <Monitor size={16} aria-hidden="true" /> Sessions
+                </a>
+              </DropdownMenu.Item>
+            </DropdownMenu.Content>
+          </DropdownMenu.Portal>
+        </DropdownMenu.Root>
+      </SidebarMenuItem>
+    </SidebarMenu>
+  )
+}
+
+export function WorkspaceSidebar({ user }: { user: SidebarUser }) {
+  const { isMobile, setOpenMobile } = useSidebar()
+  const { key } = useLocation()
+  // Close the drawer after route changes, including changes to search parameters.
+  useEffect(() => setOpenMobile(false), [key, setOpenMobile])
+
+  return (
+    <TooltipProvider>
+      <Sidebar variant="sidebar" collapsible="icon">
+        <aside
+          aria-label="Workspace navigation"
+          className="studio-navigation flex size-full min-h-0 flex-col"
+        >
+          <SidebarHeader className="shrink-0 flex-row items-center">
+            <SidebarMenu className="min-w-0">
+              <SidebarMenuItem>
+                <SidebarMenuButton asChild tooltip="Shefin Studio">
+                  <Link to="/" aria-label="Shefin Studio">
+                    <Layers3 aria-hidden="true" />
+                    <span className="text-base font-semibold">Shefin Studio</span>
+                  </Link>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+            </SidebarMenu>
+            {isMobile && (
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                className="shrink-0"
+                aria-label="Close workspace navigation"
+                onClick={() => setOpenMobile(false)}
+              >
+                <X aria-hidden="true" />
+              </Button>
+            )}
+          </SidebarHeader>
+          <SidebarContent>
+            <WorkspaceNav />
+          </SidebarContent>
+          <SidebarFooter className="shrink-0">
+            <WorkspaceAccount user={user} />
+          </SidebarFooter>
+        </aside>
+      </Sidebar>
+    </TooltipProvider>
+  )
+}
