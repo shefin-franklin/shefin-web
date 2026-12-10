@@ -12,6 +12,8 @@ Work from the repository root. Fetch main and inspect git status before editing.
 | Models, content defaults, privileged seed  | apps/api/src/models.ts, seed.ts and startup-admin.ts |
 | Hosting                                    | render.yaml and each frontend’s vercel.json          |
 
+The journal route table lives in `apps/blog/src/App.tsx`. Edit `Browse.tsx` for searches and listings, `Article.tsx` for public posts and previews, `Library.tsx` for bookmarks and followed categories, and `Newsletter.tsx` for subscription forms.
+
 ## Run and verify
 
 Use Node 24 and the pnpm version pinned in package.json. Install with pnpm install --frozen-lockfile, copy .env.example to .env, supply local secrets and start MongoDB with docker compose up -d --wait. Run pnpm migrate, pnpm seed and pnpm dev. See [README](README.md) for ports and environment setup.
