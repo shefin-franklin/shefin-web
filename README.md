@@ -59,6 +59,8 @@ The integration and browser suites use a disposable database with a random name 
 
 ## Operator documentation
 
+- [Maintainer handoff and migration notes](migration.md)
+
 - [Architecture and data model](docs/architecture.md)
 - [Authentication, SSO and access control](docs/identity.md)
 - [Editor and administrator guide](docs/admin.md)

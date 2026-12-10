@@ -4,7 +4,17 @@ import { useEffect, useState, lazy, Suspense } from 'react'
 import { NavLink, Routes, Route, useParams } from 'react-router-dom'
 import { api } from '@shefin/api-client'
 import { loginLink } from '@shefin/auth-client'
-import { Form, Field, Feedback, Title, Empty, useData, NotFound } from '@shefin/ui'
+import {
+  Sidebar,
+  Loading,
+  Form,
+  Field,
+  Feedback,
+  Title,
+  Empty,
+  useData,
+  NotFound,
+} from '@shefin/ui'
 import type { Entry, Identity } from '@shefin/types'
 const MediaLibrary = lazy(() => import('./MediaLibrary'))
 const Editor = lazy(() => import('./Editor').then((m) => ({ default: m.Editor })))
@@ -75,7 +85,7 @@ function Entries({ kind }: { kind: string }) {
       '/admin/content/' + kind + '?page=' + page + '&q=' + encodeURIComponent(search),
     )
   return edit ? (
-    <Suspense fallback={<p>Loading editor…</p>}>
+    <Suspense fallback={<Loading label="Loading editor…" />}>
       <Editor
         kind={kind}
         entry={edit === 'new' ? undefined : edit}
@@ -249,7 +259,7 @@ function Records({ name }: { name: string }) {
         </Form>
       )}
       {q.isPending ? (
-        <p>Loading…</p>
+        <Loading label="Loading…" />
       ) : q.error ? (
         <Feedback error={q.error} />
       ) : q.data.length ? (
@@ -291,7 +301,7 @@ export default function App() {
   useEffect(() => {
     if ((me.error as { status?: number } | null)?.status === 401) location.replace(loginLink())
   }, [me.error])
-  if (me.isPending) return <p>Checking access…</p>
+  if (me.isPending) return <Loading label="Checking access…" />
   if (!me.data || (me.data.mfaEnabled !== false && !me.data.mfa) || me.data.role === 'user')
     return (
       <>
@@ -310,7 +320,7 @@ export default function App() {
     <>
       <Title kicker="Administration" title="Workspace" />
       <div className="sidebarLayout">
-        <aside className="sidebar">
+        <Sidebar label="Workspace navigation">
           <NavLink to="/" end>
             Overview
           </NavLink>
@@ -338,7 +348,7 @@ export default function App() {
               ))}
             </nav>
           ))}
-        </aside>
+        </Sidebar>
         <section>
           <Routes>
             <Route index element={<Overview />} />

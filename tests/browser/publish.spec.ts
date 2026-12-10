@@ -12,6 +12,7 @@ test('privileged SSO, editor, publication and real public article', async ({ pag
     .fill(new TOTP({ secret: Secret.fromUTF8('temporary test fixture seed') }).generate())
   await page.getByRole('button', { name: 'Sign in', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'Workspace' })).toBeVisible()
+  if (device === 'mobile') await page.getByRole('button', { name: 'Workspace navigation' }).click()
   await page.getByRole('complementary').getByRole('link', { name: 'posts', exact: true }).click()
   await page.getByRole('button', { name: 'Create entry' }).click()
   await page.getByLabel('Title', { exact: true }).fill(title)

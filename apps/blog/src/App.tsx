@@ -11,6 +11,7 @@ import 'prismjs/themes/prism-tomorrow.css'
 import renderMath from 'katex/contrib/auto-render'
 import 'katex/dist/katex.min.css'
 import {
+  Loading,
   Title,
   Cards,
   Form,
@@ -92,7 +93,7 @@ function FollowingFeed() {
           {q.data.more && <button onClick={() => setPage(page + 1)}>Next page</button>}
         </>
       ) : (
-        <p>Loading articles…</p>
+        <Loading label="Loading articles…" />
       )}
     </>
   )
@@ -169,7 +170,7 @@ function Browse() {
           <h2>{home ? 'Latest articles' : 'Articles'}</h2>
         </div>
         {q.isPending ? (
-          <p>Loading articles…</p>
+          <Loading label="Loading articles…" />
         ) : q.error ? (
           <Feedback error={q.error} retry={q.refetch} />
         ) : q.data.items.length ? (
@@ -464,7 +465,7 @@ function Post() {
       token ? '/preview/' + token : '/content/posts/' + encodeURIComponent(slug || ''),
     )
   return q.isPending ? (
-    <p>Loading article…</p>
+    <Loading label="Loading article…" />
   ) : q.error ? (
     (q.error as { status?: number }).status === 404 ? (
       <NotFound />

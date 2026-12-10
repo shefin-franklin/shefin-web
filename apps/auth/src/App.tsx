@@ -13,7 +13,7 @@ import {
 import { useQueryClient } from '@tanstack/react-query'
 import { api, origins } from '@shefin/api-client'
 import { returnTo } from '@shefin/auth-client'
-import { Form, Field, Title, useData, Feedback, NotFound } from '@shefin/ui'
+import { Sidebar, Loading, Form, Field, Title, useData, Feedback, NotFound } from '@shefin/ui'
 import type { Identity } from '@shefin/types'
 const names: Record<string, string> = {
   login: 'Sign in',
@@ -167,7 +167,7 @@ function Account() {
     if ((q.error as { status?: number } | null)?.status === 401)
       location.replace('/login?returnTo=' + encodeURIComponent(location.href))
   }, [q.error])
-  if (q.isPending) return <p>Loading account…</p>
+  if (q.isPending) return <Loading label="Loading account…" />
   if (q.error)
     return (
       <>
@@ -185,8 +185,7 @@ function Account() {
         {u.email}
       </Title>
       <div className="sidebarLayout">
-        <aside className="sidebar" aria-label="Account navigation">
-          <h2 className="sidebarLabel">My account</h2>
+        <Sidebar label="Account navigation">
           {['profile', 'security', 'sessions', 'apps', 'notifications', 'privacy'].map((s) => (
             <NavLink key={s} to={'/account/' + s}>
               {s}
@@ -200,7 +199,7 @@ function Account() {
           >
             {null}
           </Form>
-        </aside>
+        </Sidebar>
         <section className="panel">
           {seg === 'profile' ? (
             <>

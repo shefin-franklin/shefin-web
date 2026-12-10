@@ -14,6 +14,7 @@ import {
   Download,
 } from 'lucide-react'
 import {
+  Loading,
   Title,
   Empty,
   Field,
@@ -288,7 +289,7 @@ function Collection({ kind, title }: { kind: string; title: string }) {
       )}
       <section className="section">
         {q.isPending ? (
-          <p>Loading…</p>
+          <Loading label="Loading…" />
         ) : q.error ? (
           <Feedback error={q.error} retry={q.refetch} />
         ) : q.data.items.length ? (
@@ -346,7 +347,7 @@ function Detail({ kind, fixed }: { kind: string; fixed?: string }) {
     if (q.data && slug && q.data.slug !== slug)
       history.replaceState(null, '', '/projects/' + q.data.slug)
   }, [q.data, slug])
-  if (q.isPending) return <p>Loading…</p>
+  if (q.isPending) return <Loading label="Loading…" />
   if (q.error)
     return (q.error as { status?: number }).status === 404 ? (
       <NotFound />

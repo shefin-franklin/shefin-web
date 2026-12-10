@@ -1,3 +1,5 @@
+import { Loading } from './sidebar'
+export { Sidebar, Loading } from './sidebar'
 import { imageUrl } from '@shefin/utils'
 import { Button } from './button'
 export { Button } from './button'
@@ -159,7 +161,7 @@ function Layout({ site, children }: { site: Site; children: ReactNode }) {
         </div>
       </header>
       <main id="main" className="frame">
-        <Suspense fallback={<p role="status">Loading…</p>}>
+        <Suspense fallback={<Loading />}>
           {maintenance ? (
             <Title title="Under maintenance">Please check back soon.</Title>
           ) : hidden ? (
