@@ -17,6 +17,8 @@ services:
         generateValue: true
       - key: OTP_HASH_SECRET
         generateValue: true
+      - key: MFA_ENABLED
+        value: 'false'
       - key: EMAIL_MODE
         value: production
       - key: MAILTRAP_API_TOKEN

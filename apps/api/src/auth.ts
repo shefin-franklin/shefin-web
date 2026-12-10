@@ -49,7 +49,6 @@ export async function issue(address: string, purpose: string) {
   const otp = String(randomInt(1000000)).padStart(6, '0'),
     now = Date.now(),
     hash = digest(address + '|' + purpose + '|' + otp, 'OTP_HASH_SECRET')
-    console.log(otp)
   try {
     await Code.findOneAndUpdate(
       { email: address, purpose, lastSent: { $lte: new Date(now - 60000) } },
@@ -67,19 +66,25 @@ export async function issue(address: string, purpose: string) {
     if ((e as { code: number }).code === 11000) return
     throw e
   }
-  await mail(
-    address,
-    purpose === 'verify'
-      ? 'Verify your email'
-      : purpose === 'login'
-        ? 'Your sign-in code'
-        : 'Reset your password',
-    'Your verification code is ' +
-      otp +
-      '. It expires in ' +
-      Math.ceil(Number(process.env.OTP_TTL_SECONDS || 300) / 60) +
-      ' minutes.',
-  )
+  try {
+    await mail(
+      address,
+      purpose === 'verify'
+        ? 'Verify your email'
+        : purpose === 'login'
+          ? 'Your sign-in code'
+          : 'Reset your password',
+      'Your verification code is ' +
+        otp +
+        '. It expires in ' +
+        Math.ceil(Number(process.env.OTP_TTL_SECONDS || 300) / 60) +
+        ' minutes.',
+    )
+  } catch (error) {
+    if ((error as { deliveryRejected?: boolean }).deliveryRejected)
+      await Code.deleteOne({ email: address, purpose, digest: hash, lastSent: new Date(now) })
+    throw error
+  }
 }
 export async function consume(address: string, purpose: string, otp: string) {
   const filter = { email: address, purpose, attempts: { $lt: 5 }, expires: { $gt: new Date() } },

@@ -19,7 +19,7 @@ import {
   Interaction,
 } from '../apps/api/src/models'
 import { origins, digest, seal } from '../apps/api/src/core'
-import { consume } from '../apps/api/src/auth'
+import { consume, issue } from '../apps/api/src/auth'
 import { slugFor } from '../apps/api/src/content'
 const req = request(app),
   addr = 'student@example.invalid',
@@ -108,6 +108,14 @@ describe.sequential('centralized platform', () => {
     expect(mail.length).toBe(n)
     await write('/auth/verify-email').send({ email: addr, code }).expect(200)
     await write('/auth/verify-email').send({ email: addr, code }).expect(400)
+  })
+  it('allows immediate resend after Mailtrap rejects a code', async () => {
+    const address = 'rejected@example.invalid'
+    vi.mocked(fetch).mockResolvedValueOnce(new Response(null, { status: 403 }))
+    await expect(issue(address, 'verify')).rejects.toThrow()
+    expect(await Code.exists({ email: address })).toBeNull()
+    await issue(address, 'verify')
+    await consume(address, 'verify', mail.at(-1)!.match(/\d{6}/)![0])
   })
   it('enforces maximum attempts and explicit expiration', async () => {
     const email = 'checks@example.invalid',

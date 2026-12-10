@@ -193,6 +193,7 @@ export const MailLog = model(
   new Schema({
     kind: String,
     status: String,
+    providerStatus: Number,
     createdAt: { type: Date, default: Date.now, expires: '30d' },
   }),
 )

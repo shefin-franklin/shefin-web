@@ -179,6 +179,14 @@ export async function mail(to: string, subject: string, body: string, kind = 'ac
       deliveryUnknown: true,
     })
   })
-  await MailLog.create({ kind, status: result.ok ? 'accepted' : 'failed' })
-  if (!result.ok) fail(503, 'Email delivery is temporarily unavailable.')
+  await MailLog.create({
+    kind,
+    status: result.ok ? 'accepted' : 'failed',
+    providerStatus: result.status,
+  })
+  if (!result.ok)
+    throw Object.assign(Error('Email delivery is temporarily unavailable.'), {
+      status: 503,
+      deliveryRejected: result.status >= 400 && result.status < 500,
+    })
 }
