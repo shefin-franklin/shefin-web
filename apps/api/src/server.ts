@@ -20,6 +20,11 @@ if (prod && Object.values(origins).some((x) => !x.startsWith('https://')))
   throw Error('HTTPS required.')
 await db.connect(conf.MONGODB_URI, { maxPoolSize: 8, serverSelectionTimeoutMS: 10000 })
 await Promise.all(Object.values(db.models).map((m) => m.init()))
+if (process.env.SEED_CONTENT_ON_START === 'true') {
+  const { seed } = await import('./seed.js')
+  await seed()
+  log.info('Portfolio and journal starter content is present.')
+}
 if (process.env.BOOTSTRAP_ON_START === 'true') {
   const { seedStartupAdmin } = await import('./startup-admin.js')
   log.info(await seedStartupAdmin())

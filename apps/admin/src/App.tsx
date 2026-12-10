@@ -314,33 +314,29 @@ export default function App() {
           <NavLink to="/" end>
             Overview
           </NavLink>
-          {kinds.map((k) => (
-            <NavLink to={'/content/' + k} key={k}>
-              {k}
-            </NavLink>
-          ))}
-          {[
-            'comments',
-            'media',
-            'inbox',
-            'users',
-            'subscribers',
-            'apps',
-            'audit',
-            'email-logs',
-            'guestbook',
-            'roles',
-            'sessions',
-            'jobs',
-            'analytics',
-            'system',
-            'access',
-            'templates',
-            'usage',
-          ].map((k) => (
-            <NavLink to={'/' + k} key={k}>
-              {k}
-            </NavLink>
+          {Object.entries({
+            Portfolio: kinds.slice(0, 10),
+            Journal: kinds.slice(10),
+            Community: ['media', 'comments', 'guestbook', 'inbox', 'subscribers'],
+            Administration: ['users', 'apps', 'roles', 'access', 'sessions'],
+            Operations: [
+              'analytics',
+              'audit',
+              'email-logs',
+              'jobs',
+              'system',
+              'templates',
+              'usage',
+            ],
+          }).map(([label, items]) => (
+            <nav className="sidebarGroup" aria-label={label} key={label}>
+              <h2>{label}</h2>
+              {items.map((k) => (
+                <NavLink key={k} to={kinds.includes(k) ? '/content/' + k : '/' + k}>
+                  {k.replaceAll('-', ' ')}
+                </NavLink>
+              ))}
+            </nav>
           ))}
         </aside>
         <section>

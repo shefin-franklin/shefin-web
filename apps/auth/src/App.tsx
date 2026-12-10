@@ -185,7 +185,8 @@ function Account() {
         {u.email}
       </Title>
       <div className="sidebarLayout">
-        <aside className="sidebar">
+        <aside className="sidebar" aria-label="Account navigation">
+          <h2 className="sidebarLabel">My account</h2>
           {['profile', 'security', 'sessions', 'apps', 'notifications', 'privacy'].map((s) => (
             <NavLink key={s} to={'/account/' + s}>
               {s}

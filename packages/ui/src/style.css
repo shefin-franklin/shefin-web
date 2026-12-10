@@ -555,17 +555,48 @@ th {
   align-items: start;
 }
 .sidebar {
+  position: sticky;
+  top: 1rem;
+  max-height: calc(100dvh - 2rem);
+  overflow: auto;
   display: grid;
-  gap: 6px;
+  align-content: start;
+  gap: 0.25rem;
+  padding: 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--paper);
+  box-shadow: var(--shadow);
+}
+.sidebarGroup {
+  display: grid;
+  border-top: 1px solid var(--line);
+  margin-top: 0.4rem;
+  padding-top: 0.6rem;
+}
+.sidebarGroup h2,
+.sidebarLabel {
+  margin: 0.4rem 0.65rem;
+  font-size: 0.7rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
 }
 .sidebar a {
-  padding: 8px 12px;
-  font-size: 14px;
-  border-radius: 4px;
+  display: block;
+  padding: 0.6rem 0.75rem;
+  font-size: 0.875rem;
+  line-height: 1.4;
+  border-radius: 7px;
 }
-.sidebar .active {
+.sidebar a:hover {
+  background: var(--bg);
+}
+.sidebar a.active {
   color: var(--blue);
   background: var(--soft);
+  box-shadow: inset 3px 0 var(--blue);
+  font-weight: 650;
 }
 .listitem {
   border-bottom: 1px solid var(--line);
@@ -742,11 +773,24 @@ footer .brand {
   }
   .sidebar {
     display: flex;
-    overflow-x: auto;
+    flex-wrap: wrap;
+    position: static;
+    max-height: min(38rem, 44dvh);
+    align-items: center;
     margin-bottom: 24px;
   }
+  .sidebarGroup {
+    display: flex;
+    flex: 1 0 100%;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .sidebarGroup h2,
+  .sidebarLabel {
+    flex-basis: 100%;
+  }
   .sidebar a {
-    white-space: nowrap;
+    min-height: 44px;
   }
   .row {
     gap: 8px;
