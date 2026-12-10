@@ -1,3 +1,12 @@
+import {
+  LayoutDashboard,
+  BriefcaseBusiness,
+  BookOpen,
+  MessagesSquare,
+  ShieldCheck,
+  Activity,
+  Search,
+} from 'lucide-react'
 import { Overview } from './pages/Overview'
 import { Contents } from './pages/Contents'
 import { Records } from './pages/Records'
@@ -39,6 +48,13 @@ const navigation = {
   Administration: ['users', 'apps', 'roles', 'access', 'sessions'],
   Operations: ['analytics', 'audit', 'email-logs', 'jobs', 'system', 'templates', 'usage'],
 }
+const groupIcons = {
+  Portfolio: BriefcaseBusiness,
+  Journal: BookOpen,
+  Community: MessagesSquare,
+  Administration: ShieldCheck,
+  Operations: Activity,
+}
 function WorkspaceLinks() {
   const [filter, setFilter] = useState('')
   const query = filter.trim().toLowerCase()
@@ -52,29 +68,38 @@ function WorkspaceLinks() {
     .filter(([, items]) => items.length)
   return (
     <>
-      <input
-        className="rail-search"
-        type="search"
-        aria-label="Find a workspace page"
-        placeholder="Find a page…"
-        value={filter}
-        onChange={(event) => setFilter(event.target.value)}
-      />
+      <div className="railSearchBox">
+        <Search size={16} aria-hidden="true" />
+        <input
+          className="rail-search"
+          type="search"
+          aria-label="Find a workspace page"
+          placeholder="Find a page…"
+          value={filter}
+          onChange={(event) => setFilter(event.target.value)}
+        />
+      </div>
       {'overview'.includes(query) && (
         <NavLink to="/" end>
-          Overview
+          <LayoutDashboard size={16} aria-hidden="true" /> Overview
         </NavLink>
       )}
-      {matches.map(([label, items]) => (
-        <nav className="sidebarGroup" aria-label={label} key={label}>
-          <h2>{label}</h2>
-          {items.map((k) => (
-            <NavLink key={k} to={kinds.includes(k) ? '/content/' + k : '/' + k}>
-              {k.replaceAll('-', ' ')}
-            </NavLink>
-          ))}
-        </nav>
-      ))}
+      {matches.map(([label, items]) => {
+        const Icon = groupIcons[label as keyof typeof groupIcons]
+        return (
+          <nav className="sidebarGroup" aria-label={label} key={label}>
+            <h2>
+              <Icon size={15} aria-hidden="true" />
+              {label}
+            </h2>
+            {items.map((k) => (
+              <NavLink key={k} to={kinds.includes(k) ? '/content/' + k : '/' + k}>
+                {k.replaceAll('-', ' ')}
+              </NavLink>
+            ))}
+          </nav>
+        )
+      })}
       {!matches.length && !'overview'.includes(query) && <p role="status">No matching pages.</p>}
     </>
   )

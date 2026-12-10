@@ -695,6 +695,8 @@ describe.sequential('centralized platform', () => {
       .set('Cookie', root)
       .expect(403)
     const sessions = await read('/auth/sessions', 'auth')
+    expect(sessions.body.data[0]).toMatchObject({ current: true, expires: expect.any(String) })
+    expect(sessions.body.data[0]).not.toHaveProperty('digest')
     await write('/auth/sessions/' + sessions.body.data[0]._id, 'auth', cookie, 'delete').expect(200)
     await read('/auth/me').expect(401)
   })

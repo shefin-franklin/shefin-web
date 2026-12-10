@@ -14,21 +14,32 @@ const accountLinks = {
   privacy: LockKeyhole,
 }
 function Sessions() {
-  const q = useData<{ _id: string; agent: string; createdAt: string }[]>('/auth/sessions')
+  const q =
+    useData<
+      { _id: string; agent?: string; createdAt: string; expires: string; current: boolean }[]
+    >('/auth/sessions')
   return (
     <>
       <h2>Active sessions</h2>
+      {q.isPending && <Loading label="Loading sessions…" />}
+      {q.error && <Feedback error={q.error} />}
       {q.data?.map((s) => (
         <div className="listitem" key={s._id}>
           <span>
-            {s.agent}
+            <strong>{s.current ? 'This session' : 'Other session'}</strong>
             <br />
-            {new Date(s.createdAt).toLocaleString()}
+            {s.agent || 'Unknown device'}
+            <br />
+            Signed in {new Date(s.createdAt).toLocaleString()}
+            <br />
+            Expires {new Date(s.expires).toLocaleString()}
           </span>
           <Form
-            label="Revoke"
-            submit={() => api('/auth/sessions/' + s._id, 'DELETE')}
-            after={q.refetch}
+            label={s.current ? 'Sign out here' : 'Revoke'}
+            submit={() =>
+              s.current ? api('/auth/logout', 'POST') : api('/auth/sessions/' + s._id, 'DELETE')
+            }
+            after={() => (s.current ? location.assign('/login') : q.refetch())}
           >
             {null}
           </Form>

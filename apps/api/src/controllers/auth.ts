@@ -111,12 +111,26 @@ export async function logout(req: Request, res: Response) {
 }
 
 export async function listSessions(req: Request, res: Response) {
-  const { user } = await identity(req)
+  const { user, session } = await identity(req)
+  const now = new Date()
+  const others = await Session.find({
+    user: user._id,
+    _id: { $ne: session._id },
+    expires: { $gt: now },
+    idle: { $gt: now },
+  })
+    .select('agent createdAt expires')
+    .sort({ createdAt: -1 })
+    .limit(99)
   ok(
     res,
-    await Session.find({ user: user._id, expires: { $gt: new Date() }, idle: { $gt: new Date() } })
-      .select('agent createdAt expires')
-      .limit(100),
+    [session, ...others].map(({ _id, agent, createdAt, expires }) => ({
+      _id,
+      agent,
+      createdAt,
+      expires,
+      current: session._id.equals(_id),
+    })),
   )
 }
 
