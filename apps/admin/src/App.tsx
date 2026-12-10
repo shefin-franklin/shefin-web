@@ -1,4 +1,10 @@
-import { SidebarGroup, SidebarMenu, SidebarMenuItem, SidebarMenuButton } from './studio/ui/sidebar'
+import {
+  SidebarContent,
+  SidebarGroup,
+  SidebarMenu,
+  SidebarMenuItem,
+  SidebarMenuButton,
+} from './studio/ui/sidebar'
 import { Button } from './studio/ui/button'
 import { Input } from './studio/ui/input'
 import { WorkspaceShell } from './studio/WorkspaceShell'
@@ -10,6 +16,8 @@ import {
   ShieldCheck,
   Activity,
   Search,
+  Plus,
+  X,
   ChevronDown,
   Shield,
 } from 'lucide-react'
@@ -18,8 +26,8 @@ import { Contents } from './pages/Contents'
 import { Records } from './pages/Records'
 import { Inbox } from './pages/Inbox'
 import { UserDirectory } from './pages/UserDirectory'
-import { useEffect, useState, lazy } from 'react'
-import { NavLink, Routes, Route, useLocation } from 'react-router-dom'
+import { useEffect, useRef, useState, lazy } from 'react'
+import { Link, NavLink, Routes, Route, useLocation } from 'react-router-dom'
 import { loginLink } from '@shefin/auth-client'
 import { Loading, Feedback, Title, useData, NotFound } from '@shefin/ui'
 import type { Identity } from '@shefin/types'
@@ -65,9 +73,14 @@ const groupIcons = {
 }
 function WorkspaceLinks() {
   const [filter, setFilter] = useState('')
-  const [expanded, setExpanded] = useState<Record<string, boolean>>({})
+  const [selection, setSelection] = useState<{ path: string; group: string | null }>()
+  const searchInput = useRef<HTMLInputElement>(null)
   const { pathname } = useLocation()
   const query = filter.trim().toLowerCase()
+  const activeGroup = Object.entries(navigation).find(([, items]) =>
+    items.some((item) => pathname === workspacePath(item)),
+  )?.[0]
+  const openGroup = selection?.path === pathname ? selection.group : (activeGroup ?? 'Journal')
   const matches = Object.entries(navigation)
     .map(([group, items]): [string, string[]] => [
       group,
@@ -78,62 +91,91 @@ function WorkspaceLinks() {
     .filter(([, items]) => items.length)
   return (
     <>
-      <div className="railSearchBox">
+      <div className="studio-search">
         <Search size={16} aria-hidden="true" />
         <Input
-          className="pl-8"
+          ref={searchInput}
           type="search"
           aria-label="Find a workspace page"
-          placeholder="Find a page…"
+          placeholder="Search pages…"
           value={filter}
           onChange={(event) => setFilter(event.target.value)}
         />
+        {filter && (
+          <button
+            type="button"
+            className="studio-search-clear"
+            aria-label="Clear page search"
+            onClick={() => {
+              setFilter('')
+              searchInput.current?.focus()
+            }}
+          >
+            <X size={14} aria-hidden="true" />
+          </button>
+        )}
       </div>
-      {'overview'.includes(query) && (
-        <SidebarMenuButton asChild isActive={pathname === '/'}>
-          <NavLink to="/" end>
-            <LayoutDashboard size={16} aria-hidden="true" /> Overview
-          </NavLink>
-        </SidebarMenuButton>
-      )}
-      {matches.map(([label, items]) => {
-        const group = label as keyof typeof navigation
-        const Icon = groupIcons[group]
-        const active = navigation[group].some((item) => pathname === workspacePath(item))
-        const open = Boolean(query) || (expanded[label] ?? (active || group === 'Journal'))
-        const id = 'workspace-' + label.toLowerCase()
-        return (
-          <SidebarGroup key={label}>
-            <button
-              type="button"
-              className="studio-group-toggle"
-              aria-expanded={open}
-              aria-controls={id}
-              onClick={() => setExpanded((current) => ({ ...current, [label]: !open }))}
-              disabled={Boolean(query)}
-            >
-              <Icon aria-hidden="true" />
-              {label}
-              <ChevronDown className="studio-group-chevron" aria-hidden="true" />
-            </button>
-            <nav id={id} aria-label={label} hidden={!open} className="studio-group-links">
-              <SidebarMenu>
-                {items.map((k) => {
-                  const to = workspacePath(k)
-                  return (
-                    <SidebarMenuItem key={k}>
-                      <SidebarMenuButton asChild isActive={pathname === to}>
-                        <NavLink to={to}>{k.replaceAll('-', ' ')}</NavLink>
-                      </SidebarMenuButton>
-                    </SidebarMenuItem>
-                  )
-                })}
-              </SidebarMenu>
-            </nav>
-          </SidebarGroup>
-        )
-      })}
-      {!matches.length && !'overview'.includes(query) && <p role="status">No matching pages.</p>}
+      <SidebarContent>
+        {'overview'.includes(query) && (
+          <SidebarMenu>
+            <SidebarMenuItem>
+              <SidebarMenuButton asChild isActive={pathname === '/'}>
+                <NavLink to="/" end>
+                  <LayoutDashboard size={16} aria-hidden="true" /> Overview
+                </NavLink>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+          </SidebarMenu>
+        )}
+        {!query && (
+          <Link className="studio-create" to="/content/posts?create=1">
+            <Plus size={16} aria-hidden="true" /> New article
+          </Link>
+        )}
+        {matches.map(([label, items]) => {
+          const group = label as keyof typeof navigation
+          const Icon = groupIcons[group]
+          const active = activeGroup === label
+          const open = Boolean(query) || openGroup === label
+          const id = 'workspace-' + label.toLowerCase()
+          return (
+            <SidebarGroup key={label}>
+              <button
+                type="button"
+                className="studio-group-toggle"
+                data-current={active || undefined}
+                aria-expanded={open}
+                aria-controls={id}
+                onClick={() => setSelection({ path: pathname, group: open ? null : label })}
+                disabled={Boolean(query)}
+              >
+                <Icon aria-hidden="true" />
+                {label}
+                <ChevronDown className="studio-group-chevron" aria-hidden="true" />
+              </button>
+              <nav id={id} aria-label={label} hidden={!open} className="studio-group-links">
+                <SidebarMenu>
+                  {items.map((k) => {
+                    const to = workspacePath(k)
+                    return (
+                      <SidebarMenuItem key={k}>
+                        <SidebarMenuButton asChild isActive={pathname === to}>
+                          <NavLink to={to}>{k.replaceAll('-', ' ')}</NavLink>
+                        </SidebarMenuButton>
+                      </SidebarMenuItem>
+                    )
+                  })}
+                </SidebarMenu>
+              </nav>
+            </SidebarGroup>
+          )
+        })}
+        {!matches.length && !'overview'.includes(query) && (
+          <p className="studio-search-empty" role="status">
+            No matching pages.
+          </p>
+        )}
+      </SidebarContent>
     </>
   )
 }

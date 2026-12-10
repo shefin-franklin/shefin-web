@@ -142,6 +142,8 @@ These serve as the fallback; there is no separate default.css file. */
   min-height: 0;
   height: 100%;
   color: var(--sidebar-foreground);
+  background: color-mix(in oklab, var(--sidebar) 96%, var(--sidebar-primary));
+  border-inline-end: 1px solid var(--sidebar-border);
 }
 .studio-brand,
 .studio-account {
@@ -151,6 +153,11 @@ These serve as the fallback; there is no separate default.css file. */
   padding: 0.55rem;
   font-weight: 650;
 }
+.studio-brand {
+  min-width: 0;
+  font-size: 1rem;
+  letter-spacing: -0.025em;
+}
 .studio-brand span,
 .studio-account b {
   display: grid;
@@ -159,11 +166,27 @@ These serve as the fallback; there is no separate default.css file. */
   color: var(--primary-foreground);
   width: 2rem;
   height: 2rem;
+  flex: 0 0 2rem;
   border-radius: 0.5rem;
 }
 .studio-account {
-  border-top: 1px solid var(--border);
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  border: 1px solid var(--sidebar-border);
+  border-radius: 0.75rem;
+  background: var(--card);
   font-size: 0.85rem;
+}
+
+.studio-account-name {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.studio-account:hover {
+  background: var(--sidebar-accent);
 }
 .studio-account small {
   display: block;
@@ -174,8 +197,89 @@ These serve as the fallback; there is no separate default.css file. */
   margin-left: auto;
 }
 .studio-navigation [data-sidebar='content'] {
-  padding: 0.5rem;
-  gap: 0.35rem;
+  overflow-x: hidden;
+  overflow-y: auto;
+  padding: 0.25rem 0.75rem 0.75rem;
+  gap: 0.4rem;
+}
+
+.studio-navigation [data-sidebar='content'] > * {
+  flex-shrink: 0;
+}
+
+.studio-search {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.5rem;
+  flex-shrink: 0;
+  margin: 0.75rem 0.75rem 0.5rem;
+  padding-inline: 0.65rem;
+  border: 1px solid var(--sidebar-border);
+  border-radius: 0.5rem;
+  background: var(--card);
+}
+
+.studio-search:focus-within {
+  outline: 2px solid var(--sidebar-ring);
+  outline-offset: 1px;
+}
+
+.studio-search svg {
+  color: var(--muted);
+}
+
+.studio-search input[type='search'] {
+  height: auto;
+  min-height: 2.25rem;
+  padding: 0.35rem 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  outline: none;
+  box-shadow: none;
+}
+
+.studio-search input::-webkit-search-cancel-button {
+  appearance: none;
+}
+
+.studio-search-clear {
+  display: grid;
+  width: 1.5rem;
+  height: 1.5rem;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.studio-search-clear:hover {
+  background: var(--sidebar-accent);
+}
+
+.studio-create {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.55rem 0.65rem;
+  margin-bottom: 0.35rem;
+  border: 1px solid var(--sidebar-border);
+  border-radius: 0.55rem;
+  background: var(--card);
+  font-size: 0.8125rem;
+  font-weight: 650;
+}
+
+.studio-create:hover {
+  border-color: var(--sidebar-ring);
+  color: var(--sidebar-foreground);
+}
+
+.studio-search-empty {
+  margin: 0.5rem;
+  color: var(--muted);
+  font-size: 0.875rem;
 }
 .studio-topbar {
   position: sticky;
@@ -246,9 +350,6 @@ These serve as the fallback; there is no separate default.css file. */
   outline: 2px solid var(--ring);
   outline-offset: 2px;
 }
-.studio-navigation .railSearchBox input::placeholder {
-  color: var(--muted-foreground);
-}
 @media (max-width: 480px) {
   .studio-topbar > span {
     display: none;
@@ -301,8 +402,21 @@ These serve as the fallback; there is no separate default.css file. */
   }
 }
 
+.studio-navigation [data-sidebar='header'],
+.studio-navigation [data-sidebar='footer'] {
+  flex-shrink: 0;
+  padding: 0.5rem 0.75rem;
+}
+
 .studio-navigation [data-sidebar='header'] {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
   border-bottom: 1px solid var(--sidebar-border);
+}
+
+.studio-close-navigation {
+  flex-shrink: 0;
 }
 
 .studio-navigation [data-sidebar='group'] {
@@ -310,22 +424,35 @@ These serve as the fallback; there is no separate default.css file. */
 }
 
 .studio-navigation [data-sidebar='menu-button'][data-active='true'] {
-  box-shadow: inset 2px 0 var(--sidebar-primary);
+  background: var(--sidebar-primary);
+  color: var(--sidebar-primary-foreground);
+  font-weight: 650;
 }
 
 .studio-group-toggle {
   display: flex;
   align-items: center;
   gap: 0.5rem;
+  min-height: 2.25rem;
   padding: 0.45rem 0.6rem;
+  border: 0;
+  background: transparent;
   border-radius: 0.4rem;
-  font-size: 0.8rem;
+  color: var(--muted-foreground);
+  font-size: 0.8125rem;
   font-weight: 650;
   text-align: left;
 }
 
+.studio-group-toggle[aria-expanded='true'],
 .studio-group-toggle:not(:disabled):hover {
+  color: var(--sidebar-foreground);
   background: var(--sidebar-accent);
+}
+
+.studio-group-toggle[data-current='true'] {
+  color: var(--sidebar-foreground);
+  box-shadow: inset 2px 0 var(--sidebar-primary);
 }
 
 .studio-group-toggle svg {

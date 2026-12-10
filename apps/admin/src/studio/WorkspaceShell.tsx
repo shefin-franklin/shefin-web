@@ -1,11 +1,10 @@
 import { NativeSelect } from './ui/native-select'
 import { useEffect, useState, type ReactNode } from 'react'
-import { useLocation } from 'react-router-dom'
-import { Layers3, ExternalLink, SunMoon } from 'lucide-react'
+import { Link, useLocation } from 'react-router-dom'
+import { Layers3, ExternalLink, SunMoon, X } from 'lucide-react'
 import { origins } from '@shefin/api-client'
 import {
   Sidebar,
-  SidebarContent,
   SidebarFooter,
   SidebarHeader,
   SidebarInset,
@@ -17,26 +16,39 @@ import { Button } from './ui/button'
 import { Separator } from './ui/separator'
 
 function Navigation({ links, name }: { links: ReactNode; name: string }) {
-  const { setOpenMobile } = useSidebar()
+  const { isMobile, setOpenMobile } = useSidebar()
   const location = useLocation()
   useEffect(() => setOpenMobile(false), [location.key, setOpenMobile])
   return (
     <Sidebar variant="inset">
       <aside aria-label="Workspace navigation" className="studio-navigation">
         <SidebarHeader>
-          <a className="studio-brand" href="/">
+          <Link className="studio-brand" to="/">
             <span>
-              <Layers3 size={19} />
+              <Layers3 size={19} aria-hidden="true" />
             </span>
             Shefin Studio
-          </a>
+          </Link>
+          {isMobile && (
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              className="studio-close-navigation"
+              aria-label="Close workspace navigation"
+              onClick={() => setOpenMobile(false)}
+            >
+              <X aria-hidden="true" />
+            </Button>
+          )}
         </SidebarHeader>
-        <SidebarContent>{links}</SidebarContent>
+        {links}
         <SidebarFooter>
           <a className="studio-account" href={origins.auth + '/account'}>
             <b>{name.slice(0, 1).toUpperCase()}</b>
             <span>
-              {name}
+              <span className="studio-account-name" title={name}>
+                {name}
+              </span>
               <small>Account settings</small>
             </span>
             <ExternalLink size={14} aria-hidden="true" />
