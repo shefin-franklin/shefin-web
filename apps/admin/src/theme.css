@@ -1,0 +1,145 @@
+/* CMS workspace palette, scoped to the admin entry point. */
+:root.admin-console {
+  --bg: #f9fafb;
+  --paper: #fff;
+  --ink: #111827;
+  --muted: #4b5563;
+  --line: #e2e8f0;
+  --soft: #f1f5f9;
+  --blue: #0f172a;
+  --shadow: 0 1px 2px rgb(15 23 42 / 5%);
+}
+:root.admin-console[data-theme='dark'] {
+  --bg: #09090b;
+  --paper: #0f0f12;
+  --ink: #fafafa;
+  --muted: #a1a1aa;
+  --line: #27272a;
+  --soft: #202024;
+  --blue: #fafafa;
+}
+@media (prefers-color-scheme: dark) {
+  :root.admin-console:not([data-theme='light']) {
+    --bg: #09090b;
+    --paper: #0f0f12;
+    --ink: #fafafa;
+    --muted: #a1a1aa;
+    --line: #27272a;
+    --soft: #202024;
+    --blue: #fafafa;
+  }
+}
+.admin-console .frame {
+  width: min(100% - 2rem, 100rem);
+}
+.admin-console .header {
+  height: 4rem;
+}
+.admin-console .brand {
+  font-size: 1.15rem;
+  letter-spacing: -0.045em;
+}
+.admin-console .sidebarLayout {
+  margin-top: 1rem;
+}
+.admin-console .workspace-content {
+  min-width: 0;
+}
+.admin-console .pageTitle {
+  padding: 0.5rem 0 1rem;
+}
+.admin-console .pageTitle h1 {
+  font-size: clamp(1.65rem, 3vw, 2rem);
+  letter-spacing: -0.04em;
+  margin: 0;
+}
+.admin-console .sidebar,
+.admin-console .panel {
+  background: var(--paper);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+  box-shadow: var(--shadow);
+}
+.admin-console .sidebarGroup {
+  border-color: var(--line);
+}
+.admin-console .railTitle,
+.admin-console .railToggle {
+  color: var(--ink);
+  background: var(--paper);
+  border-color: var(--line);
+}
+.admin-console .sidebarGroup h2,
+.admin-console .sidebar a {
+  color: var(--muted);
+}
+.admin-console .sidebar a:hover,
+.admin-console .sidebar a.active {
+  background: var(--soft);
+  color: var(--ink);
+}
+.admin-console .sidebar a::before {
+  border-color: var(--muted);
+}
+.admin-console .cms-overview .sectionHead {
+  background: transparent;
+  border: 0;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+.admin-console .cms-overview h2 {
+  font-size: 1.25rem;
+  letter-spacing: -0.025em;
+  margin: 0;
+}
+.admin-console .cms-overview h3 {
+  font-size: 1rem;
+  letter-spacing: -0.02em;
+  margin: 0 0 0.8rem;
+}
+.admin-console .cms-overview .panel {
+  padding: 1rem;
+}
+.admin-console .cms-metrics {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+.admin-console .cms-metric {
+  align-content: start;
+  color: var(--muted);
+  font-size: 0.83rem;
+  font-weight: 550;
+}
+.admin-console .cms-metric strong {
+  color: var(--ink);
+  font-size: 1.5rem;
+  font-variant-numeric: tabular-nums;
+}
+.admin-console .cms-metric:hover {
+  box-shadow: 0 3px 12px rgb(100 116 139 / 18%);
+}
+.admin-console .button,
+.admin-console .navcta {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--paper);
+  border-radius: 0.5rem;
+}
+.admin-console .cms-bar meter {
+  accent-color: #0d9488;
+}
+@media (min-width: 681px) {
+  .admin-console .sidebarLayout {
+    grid-template-columns: clamp(12rem, 18vw, 16rem) minmax(0, 1fr);
+    gap: 1.5rem;
+  }
+  .admin-console .cms-metrics {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (min-width: 1280px) {
+  .admin-console .cms-metrics {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}

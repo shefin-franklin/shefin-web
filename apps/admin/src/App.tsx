@@ -54,7 +54,6 @@ export default function App() {
     )
   return (
     <>
-      <Title kicker="Administration" title="Workspace" />
       <div className="sidebarLayout">
         <Sidebar label="Workspace navigation">
           <NavLink to="/" end>
@@ -85,7 +84,8 @@ export default function App() {
             </nav>
           ))}
         </Sidebar>
-        <section>
+        <section className="workspace-content">
+          <Title title="Workspace" />
           <Routes>
             <Route index element={<Overview />} />
             <Route path="/jobs" element={<Delivery />} />
