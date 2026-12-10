@@ -35,18 +35,18 @@ for (const device of ['desktop', 'mobile'])
     role: 'admin',
     totp: seal(Secret.fromUTF8('temporary test fixture seed').base32),
   })
-// Capture sign-in mail only inside the browser runner's disposable output directory.
+// Capture authentication codes only inside the browser runner's disposable output directory.
 const originalFetch = globalThis.fetch
 globalThis.fetch = async (input, init) => {
   if (new URL(String(input)).origin !== 'https://sandbox.api.mailtrap.io')
     return originalFetch(input, init)
   const message = JSON.parse(String(init?.body))
-  const mailbox = /^(desktop|mobile)-reader@example\.invalid$/.exec(message.to[0].email)
-  if (mailbox && message.subject === 'Your sign-in code') {
+  const mailbox = /^(desktop|mobile)-(reader|signup)@example\.invalid$/.exec(message.to[0].email)
+  if (mailbox && ['Your sign-in code', 'Verify your email'].includes(message.subject)) {
     const code = message.text.match(/\b\d{6}\b/)?.[0]
-    if (!code) throw Error('Sign-in message is missing its code.')
+    if (!code) throw Error('Authentication message is missing its code.')
     await mkdir('test-results/mail', { recursive: true })
-    await writeFile('test-results/mail/' + mailbox[1], code, { mode: 0o600 })
+    await writeFile('test-results/mail/' + mailbox[1] + '-' + mailbox[2], code, { mode: 0o600 })
   }
   return Response.json({ success: true })
 }

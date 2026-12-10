@@ -2,6 +2,7 @@ import { UserRound, ShieldCheck, Monitor, PanelsTopLeft, Bell, LockKeyhole } fro
 import Security, { Notices } from './Security'
 import { useEffect } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
+import { loginLink } from '@shefin/auth-client'
 import { api, origins } from '@shefin/api-client'
 import { Sidebar, Loading, Form, Field, Title, useData, Feedback, NotFound } from '@shefin/ui'
 import type { Identity } from '@shefin/types'
@@ -72,8 +73,7 @@ export function Account() {
   const q = useData<Identity>('/auth/me'),
     seg = useLocation().pathname.split('/')[2] || 'profile'
   useEffect(() => {
-    if ((q.error as { status?: number } | null)?.status === 401)
-      location.replace('/login?returnTo=' + encodeURIComponent(location.href))
+    if ((q.error as { status?: number } | null)?.status === 401) location.replace(loginLink())
   }, [q.error])
   if (q.isPending) return <Loading label="Loading account…" />
   if (q.error)

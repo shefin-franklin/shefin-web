@@ -39,7 +39,7 @@ function Navigation({ links, name }: { links: ReactNode; name: string }) {
               {name}
               <small>Account settings</small>
             </span>
-            <ExternalLink size={14} />
+            <ExternalLink size={14} aria-hidden="true" />
           </a>
         </SidebarFooter>
       </aside>
@@ -75,10 +75,11 @@ export function WorkspaceShell({
   }, [theme])
   const pathname = useLocation().pathname
   const page = pathname.split('/').filter(Boolean).pop()?.replaceAll('-', ' ') || 'Overview'
+  const title = page.charAt(0).toUpperCase() + page.slice(1)
   useEffect(() => {
-    document.title = page + ' · Shefin Studio'
+    document.title = title + ' · Shefin Studio'
     window.scrollTo(0, 0)
-  }, [page])
+  }, [title])
   return (
     <SidebarProvider defaultOpen={!document.cookie.split('; ').includes('sidebar_state=false')}>
       <a href="#workspace-content" className="skip">
@@ -91,7 +92,7 @@ export function WorkspaceShell({
           <Separator orientation="vertical" />
           <span>Workspace</span>
           <span aria-hidden="true">/</span>
-          <strong>{page}</strong>
+          <strong>{title}</strong>
           <NativeSelect
             className="ml-auto"
             aria-label="Dashboard color preset"
@@ -120,6 +121,7 @@ export function WorkspaceShell({
           </Button>
         </header>
         <div id="workspace-content" tabIndex={-1} className="studio-page">
+          {pathname !== '/' && <h1 className="studio-heading">{title}</h1>}
           {children}
         </div>
       </SidebarInset>

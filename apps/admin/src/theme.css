@@ -300,3 +300,84 @@ These serve as the fallback; there is no separate default.css file. */
     box-shadow: var(--shadow-2xl);
   }
 }
+
+.studio-navigation [data-sidebar='header'] {
+  border-bottom: 1px solid var(--sidebar-border);
+}
+
+.studio-navigation [data-sidebar='group'] {
+  padding: 0.25rem 0;
+}
+
+.studio-navigation [data-sidebar='menu-button'][data-active='true'] {
+  box-shadow: inset 2px 0 var(--sidebar-primary);
+}
+
+.studio-group-toggle {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.45rem 0.6rem;
+  border-radius: 0.4rem;
+  font-size: 0.8rem;
+  font-weight: 650;
+  text-align: left;
+}
+
+.studio-group-toggle:not(:disabled):hover {
+  background: var(--sidebar-accent);
+}
+
+.studio-group-toggle svg {
+  width: 0.95rem;
+  height: 0.95rem;
+  flex-shrink: 0;
+}
+
+.studio-group-chevron {
+  margin-left: auto;
+}
+
+.studio-group-toggle[aria-expanded='false'] .studio-group-chevron {
+  transform: rotate(-90deg);
+}
+
+.studio-group-links:not([hidden]) {
+  display: block;
+  padding-left: 0.55rem;
+  margin: 0.2rem 0 0 1.05rem;
+  border-left: 1px solid var(--sidebar-border);
+}
+
+.studio-group-links[hidden] {
+  display: none;
+}
+
+.studio-topbar {
+  border-bottom: 1px solid var(--line);
+}
+
+.studio-access {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  background: var(--background);
+}
+
+.studio-access-card {
+  width: min(100%, 30rem);
+  padding: clamp(1.5rem, 5vw, 2.5rem);
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  background: var(--card);
+  color: var(--card-foreground);
+}
+
+.studio-access-card > svg {
+  color: var(--primary);
+}
+
+.studio-access-card .pageTitle {
+  margin: 1rem 0;
+}

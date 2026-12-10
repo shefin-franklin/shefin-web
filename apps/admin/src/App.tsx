@@ -1,10 +1,4 @@
-import {
-  SidebarGroup,
-  SidebarGroupLabel,
-  SidebarMenu,
-  SidebarMenuItem,
-  SidebarMenuButton,
-} from './studio/ui/sidebar'
+import { SidebarGroup, SidebarMenu, SidebarMenuItem, SidebarMenuButton } from './studio/ui/sidebar'
 import { Button } from './studio/ui/button'
 import { Input } from './studio/ui/input'
 import { WorkspaceShell } from './studio/WorkspaceShell'
@@ -16,6 +10,8 @@ import {
   ShieldCheck,
   Activity,
   Search,
+  ChevronDown,
+  Shield,
 } from 'lucide-react'
 import { Overview } from './pages/Overview'
 import { Contents } from './pages/Contents'
@@ -51,6 +47,8 @@ const kinds = [
   'tags',
   'series',
 ]
+const workspacePath = (item: string) => (kinds.includes(item) ? '/content/' + item : '/' + item)
+
 const navigation = {
   Portfolio: kinds.slice(0, 10),
   Journal: kinds.slice(10),
@@ -67,6 +65,7 @@ const groupIcons = {
 }
 function WorkspaceLinks() {
   const [filter, setFilter] = useState('')
+  const [expanded, setExpanded] = useState<Record<string, boolean>>({})
   const { pathname } = useLocation()
   const query = filter.trim().toLowerCase()
   const matches = Object.entries(navigation)
@@ -98,17 +97,29 @@ function WorkspaceLinks() {
         </SidebarMenuButton>
       )}
       {matches.map(([label, items]) => {
-        const Icon = groupIcons[label as keyof typeof groupIcons]
+        const group = label as keyof typeof navigation
+        const Icon = groupIcons[group]
+        const active = navigation[group].some((item) => pathname === workspacePath(item))
+        const open = Boolean(query) || (expanded[label] ?? (active || group === 'Journal'))
+        const id = 'workspace-' + label.toLowerCase()
         return (
           <SidebarGroup key={label}>
-            <nav aria-label={label} className="flex flex-col items-stretch gap-0">
-              <SidebarGroupLabel>
-                <Icon aria-hidden="true" />
-                {label}
-              </SidebarGroupLabel>
+            <button
+              type="button"
+              className="studio-group-toggle"
+              aria-expanded={open}
+              aria-controls={id}
+              onClick={() => setExpanded((current) => ({ ...current, [label]: !open }))}
+              disabled={Boolean(query)}
+            >
+              <Icon aria-hidden="true" />
+              {label}
+              <ChevronDown className="studio-group-chevron" aria-hidden="true" />
+            </button>
+            <nav id={id} aria-label={label} hidden={!open} className="studio-group-links">
               <SidebarMenu>
                 {items.map((k) => {
-                  const to = kinds.includes(k) ? '/content/' + k : '/' + k
+                  const to = workspacePath(k)
                   return (
                     <SidebarMenuItem key={k}>
                       <SidebarMenuButton asChild isActive={pathname === to}>
@@ -134,21 +145,23 @@ export default function App() {
   if (me.isPending) return <Loading label="Checking access…" />
   if (!me.data || (me.data.mfaEnabled !== false && !me.data.mfa) || me.data.role === 'user')
     return (
-      <>
-        <Title kicker="Administration" title="Administrator sign-in">
-          Use your privileged account and authenticator to access the dashboard.
-        </Title>
-        <Button asChild>
-          <a href={loginLink()}>Sign in securely</a>
-        </Button>
-        {me.error && (me.error as { status?: number }).status !== 401 && (
-          <Feedback error={me.error} />
-        )}
-      </>
+      <main className="studio-access">
+        <div className="studio-access-card">
+          <Shield aria-hidden="true" />
+          <Title title="Administrator sign-in">
+            Use your privileged account and authenticator to access the dashboard.
+          </Title>
+          <Button asChild>
+            <a href={loginLink()}>Sign in securely</a>
+          </Button>
+          {me.error && (me.error as { status?: number }).status !== 401 && (
+            <Feedback error={me.error} />
+          )}
+        </div>
+      </main>
     )
   return (
     <WorkspaceShell name={me.data.name || 'Administrator'} links={<WorkspaceLinks />}>
-      <h1 className="studio-heading">Workspace</h1>
       <Routes>
         <Route index element={<Overview />} />
         <Route path="/jobs" element={<Delivery />} />

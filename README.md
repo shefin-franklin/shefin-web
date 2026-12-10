@@ -29,7 +29,7 @@ pnpm dev
 | Administration | http://localhost:5176        | admin.shefin.dev      |
 | API            | http://localhost:5000/api/v1 | api.shefin.dev/api/v1 |
 
-Open the portfolio, register at the identity application, retrieve the six-digit code from the configured sandbox and verify the account. To administer the installation, set BOOTSTRAP_EMAIL to that verified account and run `pnpm bootstrap` in a private interactive terminal. Store the displayed secret in an authenticator and sign in again. Bootstrap revokes existing sessions. A later user can enroll their own authenticator before an administrator assigns a scoped role.
+Open the portfolio, register at the identity application, retrieve the six-digit code from the configured sandbox and verify the account to sign in automatically. To administer the installation, set BOOTSTRAP_EMAIL to that verified account and run `pnpm bootstrap` in a private interactive terminal. Store the displayed secret in an authenticator and sign in again. Bootstrap revokes existing sessions. A later user can enroll their own authenticator before an administrator assigns a scoped role.
 
 ## Verify
 

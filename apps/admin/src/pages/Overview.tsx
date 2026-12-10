@@ -37,8 +37,11 @@ export function Overview() {
   const peak = weekly ? Math.max(1, ...activity.map(([key]) => weekly[key])) : 1
   return (
     <div className="cms-overview">
-      <header className="sectionHead">
-        <h2>Overview</h2>
+      <header className="sectionHead overview-header">
+        <div>
+          <h1 className="studio-heading">Overview</h1>
+          <p>Track publishing, audience activity, and work awaiting review.</p>
+        </div>
         <div className="actions">
           <Button
             variant="outline"
@@ -64,10 +67,10 @@ export function Overview() {
         <Loading label="Loading overview…" />
       ) : (
         <>
-          <div className="grid grid-cols-1 gap-4 xl:grid-cols-4">
+          <div className="overview-metrics">
             {metrics.map(({ key, label, to, Icon }) => (
-              <Link className="rounded-xl" key={key} to={to}>
-                <Card className="h-full bg-linear-to-t from-primary/5 to-card shadow-xs dark:bg-card">
+              <Link className="overview-metric rounded-xl" key={key} to={to}>
+                <Card className="h-full bg-card shadow-xs">
                   <CardHeader>
                     <CardTitle>
                       <span className="flex size-7 items-center justify-center rounded-lg border border-border bg-muted text-muted-foreground">

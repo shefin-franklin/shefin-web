@@ -1,0 +1,41 @@
+.identity-entry {
+  margin-block: clamp(2.25rem, 7vw, 5rem) 4rem;
+}
+
+.identity-entry .pageTitle {
+  margin: 0 0 1.5rem;
+}
+
+.identity-entry .pageTitle h1 {
+  font-size: clamp(2rem, 5vw, 3.15rem);
+  letter-spacing: -0.05em;
+}
+
+.identity-entry .panel {
+  padding: clamp(1.25rem, 4vw, 2rem);
+  border-radius: 1rem;
+  border-top: 3px solid var(--blue);
+}
+
+.identity-entry .form {
+  max-width: none;
+}
+
+.identity-entry .form button[type='submit'],
+.identity-entry .form > button {
+  width: 100%;
+}
+
+.identity-entry .stack {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.1rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--line);
+  font-size: 0.875rem;
+}
+
+.identity-entry .stack > form {
+  flex-basis: 100%;
+}

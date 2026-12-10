@@ -11,7 +11,7 @@ test('privileged SSO, editor, publication and real public article', async ({ pag
     .getByLabel(/Authenticator or recovery/)
     .fill(new TOTP({ secret: Secret.fromUTF8('temporary test fixture seed') }).generate())
   await page.getByRole('button', { name: 'Sign in', exact: true }).click()
-  await expect(page.getByRole('heading', { name: 'Workspace' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Overview', exact: true })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Editorial queue' })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Last seven days' })).toBeVisible()
   if (device === 'mobile') await page.getByRole('button', { name: 'Workspace navigation' }).click()

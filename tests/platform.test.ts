@@ -106,7 +106,15 @@ describe.sequential('centralized platform', () => {
     const n = mail.length
     await write('/auth/resend').send({ email: addr }).expect(200)
     expect(mail.length).toBe(n)
-    await write('/auth/verify-email').send({ email: addr, code }).expect(200)
+    const verified = await write('/auth/verify-email').send({ email: addr, code }).expect(200)
+    expect(verified.headers['set-cookie'][0]).toContain('Max-Age=604800')
+    const verificationCookie = cookieOf(verified)
+    await read('/auth/me', 'blog', verificationCookie).expect(200)
+    const session = await Session.findOne({
+      digest: digest(verificationCookie.split('=')[1]),
+    }).orFail()
+    expect(session.expires.getTime() - session.createdAt.getTime()).toBeGreaterThan(604790000)
+    expect(session.idle).toEqual(session.expires)
     await write('/auth/verify-email').send({ email: addr, code }).expect(400)
   })
   it('allows immediate resend after Mailtrap rejects a code', async () => {
@@ -138,6 +146,7 @@ describe.sequential('centralized platform', () => {
     cookie = cookieOf(r)
     expect(cookie.split('=')[1].split('.')).toHaveLength(3)
     expect(r.headers['set-cookie'][0]).toContain('HttpOnly')
+    expect(r.headers['set-cookie'][0]).toContain('Max-Age=604800')
     expect(r.headers['set-cookie'][0]).not.toContain('Domain=')
     for (const site of ['auth', 'portfolio', 'blog', 'admin'])
       await read('/auth/me', site).expect(200)

@@ -51,7 +51,7 @@ export async function identity(req: Request) {
   const now = new Date()
   const session = await Session.findOneAndUpdate(
     { digest: digest(raw), expires: { $gt: now }, idle: { $gt: now } },
-    { $set: { idle: new Date(Date.now() + 3600000) } },
+    { $max: { idle: new Date(now.getTime() + 3600000) } },
     { returnDocument: 'after' },
   )
   if (!session) fail(401, 'Your session expired. Sign in again.')

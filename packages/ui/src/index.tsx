@@ -46,6 +46,7 @@ const menus = {
     ['Articles', '/posts'],
     ['Archive', '/archive'],
     ['Bookmarks', '/bookmarks'],
+    ['Portfolio', origins.portfolio],
   ],
   auth: [
     ['Account', '/account'],
@@ -68,7 +69,9 @@ export function Brand() {
     </a>
   )
 }
-function Layout({ site, children }: { site: Site; children: ReactNode }) {
+type ShellProps = { site: Site; children: ReactNode; headerActions?: ReactNode }
+
+function Layout({ site, children, headerActions }: ShellProps) {
   const settings = useData<Record<string, Record<string, boolean | string>>>(
     '/settings/public',
     site === 'portfolio' || site === 'blog',
@@ -151,9 +154,11 @@ function Layout({ site, children }: { site: Site; children: ReactNode }) {
             >
               {theme === 'system' ? <Monitor /> : theme === 'light' ? <Sun /> : <Moon />}
             </button>
-            <a className="navcta" href={site === 'portfolio' ? '/contact' : origins.portfolio}>
-              {site === 'portfolio' ? 'Get in touch' : 'Portfolio'} <ArrowUpRight size={15} />
-            </a>
+            {headerActions ?? (
+              <a className="navcta" href={site === 'portfolio' ? '/contact' : origins.portfolio}>
+                {site === 'portfolio' ? 'Get in touch' : 'Portfolio'} <ArrowUpRight size={15} />
+              </a>
+            )}
             <button
               className="mobile icon"
               aria-label="Toggle menu"
@@ -185,7 +190,7 @@ function Layout({ site, children }: { site: Site; children: ReactNode }) {
     </>
   )
 }
-export function Shell({ site, children }: { site: Site; children: ReactNode }) {
+export function Shell({ site, children, headerActions }: ShellProps) {
   return (
     <Boundary>
       <QueryClientProvider client={client}>
@@ -193,7 +198,9 @@ export function Shell({ site, children }: { site: Site; children: ReactNode }) {
           {site === 'admin' ? (
             <Suspense fallback={<Loading />}>{children}</Suspense>
           ) : (
-            <Layout site={site}>{children}</Layout>
+            <Layout site={site} headerActions={headerActions}>
+              {children}
+            </Layout>
           )}
         </BrowserRouter>
       </QueryClientProvider>

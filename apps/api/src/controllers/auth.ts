@@ -37,15 +37,23 @@ export const requestCode = (purpose: string) => async (req: Request, res: Respon
 export async function verifyEmail(req: Request, res: Response) {
   const v = z.object({ email, code: z.string().regex(/^\d{6}$/) }).parse(req.body)
   await consume(v.email, 'verify', v.code)
-  const u = await User.findOneAndUpdate({ email: v.email }, { verified: true })
-  if (u)
-    await systemMail(
-      'welcome:' + u.id,
-      u.email,
-      'Welcome to Shefin.dev',
-      'Your email address is verified. You can now sign in.',
-      'welcome',
-    )
+  const user = await User.findOneAndUpdate(
+    { email: v.email, verified: false, suspended: false },
+    { verified: true },
+    { returnDocument: 'after' },
+  )
+  if (!user) fail(400, 'Email verification is unavailable.')
+  await systemMail(
+    'welcome:' + user.id,
+    user.email,
+    'Welcome to Shefin.dev',
+    'Your email address is verified.',
+    'welcome',
+  )
+  if (user.role === 'user' && !user.totp) {
+    await signIn(req, res, user)
+    return
+  }
   ok(res, 'Email verified.')
 }
 
@@ -79,14 +87,13 @@ export async function passwordLogin(req: Request, res: Response) {
         .string()
         .regex(/^\d{6}$|^[a-zA-Z0-9_-]{16}$/)
         .optional(),
-      remember: z.boolean().default(false),
     })
     .parse(req.body)
   const user = await User.findOne({ email: v.email })
   const valid = await argon.verify(user?.password || (await dummy), v.password)
   if (!user || !valid || !user.verified || user.suspended)
     fail(401, 'Check your credentials and email verification.')
-  await signIn(req, res, user, v.code, v.remember)
+  await signIn(req, res, user, v.code)
 }
 
 export async function confirmEmailLogin(req: Request, res: Response) {
@@ -95,13 +102,12 @@ export async function confirmEmailLogin(req: Request, res: Response) {
       email,
       otp: z.string().regex(/^\d{6}$/),
       code: z.string().max(16).optional(),
-      remember: z.boolean().default(false),
     })
     .parse(req.body)
   await consume(v.email, 'login', v.otp)
   const user = await User.findOne({ email: v.email, verified: true, suspended: false })
   if (!user) fail(401, 'Sign-in unavailable.')
-  await signIn(req, res, user, v.code, v.remember)
+  await signIn(req, res, user, v.code)
 }
 
 export async function logout(req: Request, res: Response) {

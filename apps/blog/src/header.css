@@ -1,0 +1,28 @@
+.journal-account {
+  display: flex;
+  align-items: center;
+  gap: clamp(0.4rem, 1vw, 0.9rem);
+  white-space: nowrap;
+}
+
+.journal-login {
+  padding-block: 0.6rem;
+  color: var(--ink);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.journal-login:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+
+@media (max-width: 480px) {
+  .journal-account .navcta {
+    padding-inline: 0.65rem;
+  }
+
+  .journal-login {
+    font-size: 0.8125rem;
+  }
+}

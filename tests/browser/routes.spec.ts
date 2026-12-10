@@ -33,7 +33,7 @@ test('journal search, account registration and protected dashboard', async ({ pa
   await page.goto('http://localhost:5275/register')
   await expect(page.getByLabel('Display name')).toBeVisible()
   await page.goto('http://localhost:5276')
-  await expect(page).toHaveURL(/5275\/login\?returnTo=/)
+  await expect(page).toHaveURL(/5275\/login\?app=admin$/)
 })
 test('unknown routes and API errors remain recoverable', async ({ page }) => {
   await page.goto('/unknown')

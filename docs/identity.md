@@ -10,7 +10,7 @@ sequenceDiagram
  participant DB as Atlas
  App->>API: GET auth/me with credentials
  API-->>App: 401
- App->>Auth: Login with returnTo
+ App->>Auth: Login with app and optional next path
  Auth->>API: Password and optional authenticator code
  API->>DB: Verify hash, account state and TOTP counter
  API-->>Auth: HTTP-only host cookie
@@ -19,7 +19,9 @@ sequenceDiagram
  App->>API: Credentialed request with same API-host cookie
 ```
 
-Keep browsers on the same registrable domain for production. The cookie is Secure, HttpOnly, SameSite=Lax, host-only and path /. No frontend reads a session token or stores one in localStorage. The database holds its HMAC. Sessions expire after one hour idle and after one day absolute, or thirty days with remember-me. The cookie’s persistence matches the remember choice. Password changes and account changes revoke sessions. MFA replay protection atomically advances the last accepted time step. Administrators must supply TOTP at sign-in. Self-enrollment generates eight independently consumable recovery codes.
+Keep browsers on the same registrable domain for production. The cookie is Secure, HttpOnly, SameSite=Lax, host-only and path /. No frontend reads a session token or stores one in localStorage. The database holds its HMAC. New sessions and their cookies expire seven days after sign-in. Completing email verification signs new readers in automatically. Sessions issued before this change retain their original expiry. Password changes and account changes revoke sessions. MFA replay protection atomically advances the last accepted time step. Administrators must supply TOTP at sign-in. Self-enrollment generates eight independently consumable recovery codes.
+
+Built-in links use app names, such as `/login?app=admin` or `/register?app=blog&next=/archive`. Existing `returnTo` links continue to use approved origins.
 
 Account operations require the identity origin. Administrative operations require the admin origin, an active privileged session with MFA and the permission for that endpoint. The backend derives permissions from the current user and role at request time. Assignment and origin registration additionally require authentication within five minutes. Bootstrap administrators can only be created from a local private terminal. The web API cannot demote, suspend or delete them.
 

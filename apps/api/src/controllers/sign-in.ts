@@ -32,7 +32,6 @@ export async function signIn(
   res: Response,
   user: InstanceType<typeof User>,
   code?: string,
-  remember = false,
 ) {
   let mfa = false
   if (mfaEnabled() && (user.role !== 'user' || user.totp)) {
@@ -57,7 +56,7 @@ export async function signIn(
     }
     mfa = true
   }
-  const ms = (remember ? 30 : 1) * 86400000
+  const ms = 7 * 86400000
   const expires = new Date(Date.now() + ms)
   const raw = await issueSessionToken(user.id, expires)
   await Session.create({
@@ -65,7 +64,7 @@ export async function signIn(
     digest: digest(raw),
     authVersion: user.authVersion,
     expires,
-    idle: new Date(Date.now() + 3600000),
+    idle: expires,
     agent: req.get('user-agent')?.slice(0, 160),
     mfa,
     reauth: new Date(),
@@ -75,7 +74,7 @@ export async function signIn(
     secure: prod,
     sameSite: 'lax',
     path: '/',
-    ...(remember ? { maxAge: ms } : {}),
+    maxAge: ms,
   })
   await record(user._id, 'account.login')
   await securityEvent(user, 'A new session signed in to your account.')
