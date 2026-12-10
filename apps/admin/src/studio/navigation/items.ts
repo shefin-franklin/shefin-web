@@ -1,7 +1,9 @@
 import { Activity, BookOpen, BriefcaseBusiness, MessagesSquare, ShieldCheck } from 'lucide-react'
 
+// Portfolio and journal pages share the /content/:kind editor route.
 const contentPages = (...pages: string[]) => pages.map((page) => '/content/' + page)
 
+/** Sidebar order and route membership for the expanded navigation and the icon rail. */
 export const workspaceGroups = [
   {
     label: 'Portfolio',
@@ -41,5 +43,6 @@ export const workspaceGroups = [
   },
 ]
 
+// Keep the display and search labels in sync with the route slugs.
 export const pageLabel = (path: string) =>
   path.slice(path.lastIndexOf('/') + 1).replaceAll('-', ' ')

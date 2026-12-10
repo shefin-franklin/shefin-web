@@ -106,12 +106,14 @@ export function WorkspaceNav() {
   const input = useRef<HTMLInputElement>(null)
   const [selection, setSelection] = useState<{ pathname: string; label: string | null }>()
   const collapsed = state === 'collapsed' && !isMobile
+  // Keep the search text on collapse, but show every section while search is hidden.
   const query = collapsed ? '' : filter.trim().toLowerCase()
   const activeGroup = workspaceGroups.find((group) => group.pages.includes(pathname))
   // A manual toggle applies to the current page. Following a link reveals its section.
   const openLabel =
     selection?.pathname === pathname ? selection.label : (activeGroup?.label ?? 'Journal')
   const showOverview = 'overview'.includes(query)
+  // A section-name match reveals all its pages. A page-name match reveals only that page.
   const results = workspaceGroups
     .map((group) => ({
       group,
@@ -192,6 +194,7 @@ export function WorkspaceNav() {
                 </SidebarMenuButton>
               </SidebarMenuItem>
             )}
+            {/* Search expands matching groups without changing the last manual toggle. */}
             {results.map(({ group, pages }) => (
               <WorkspaceGroup
                 key={group.label}

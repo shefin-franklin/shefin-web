@@ -21,6 +21,7 @@ import { WorkspaceNav, sidebarPopup, sidebarPopupItem } from './WorkspaceNav'
 
 type SidebarUser = Pick<Identity, 'name' | 'email'>
 
+// Account, security, and session settings are handled by the separate auth app.
 function WorkspaceAccount({ user }: { user: SidebarUser }) {
   const { isMobile } = useSidebar()
   const name = user.name || 'Administrator'
@@ -100,6 +101,7 @@ export function WorkspaceSidebar({ user }: { user: SidebarUser }) {
   useEffect(() => setOpenMobile(false), [key, setOpenMobile])
 
   return (
+    // The icon rail keeps its labels available as tooltips.
     <TooltipProvider>
       <Sidebar variant="sidebar" collapsible="icon">
         <aside

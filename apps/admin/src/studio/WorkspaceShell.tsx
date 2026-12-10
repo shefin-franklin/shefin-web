@@ -17,6 +17,7 @@ export function WorkspaceShell({
 }) {
   const [preset, setPreset] = useState(() => localStorage.getItem('studio-preset') || 'default')
   useEffect(() => {
+    // Apply theme tokens at the root so portaled menus use the same preset.
     document.documentElement.dataset.themePreset = preset
   }, [preset])
   const [theme, setTheme] = useState(() => localStorage.getItem('theme') || 'system')
