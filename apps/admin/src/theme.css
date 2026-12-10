@@ -1,145 +1,343 @@
-/* CMS workspace palette, scoped to the admin entry point. */
+@import 'tailwindcss';
+@import 'tw-animate-css';
+@import './studio/presets/tangerine.css';
+@import './studio/presets/soft-pop.css';
+@import './studio/presets/brutalist.css';
+@custom-variant dark (&:is(.dark *));
+@theme inline {
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --radius-2xl: calc(var(--radius) + 8px);
+  --radius-3xl: calc(var(--radius) + 12px);
+  --radius-4xl: calc(var(--radius) + 16px);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--studio-muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --font-heading: var(--font-sans);
+}
+
+/* Default theme styles (used when no data-theme-preset is set or when 'default' is selected).
+These serve as the fallback; there is no separate default.css file. */
 :root.admin-console {
-  --bg: #f9fafb;
-  --paper: #fff;
-  --ink: #111827;
-  --muted: #4b5563;
-  --line: #e2e8f0;
-  --soft: #f1f5f9;
-  --blue: #0f172a;
-  --shadow: 0 1px 2px rgb(15 23 42 / 5%);
+  --radius: 0.625rem;
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.145 0 0);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.145 0 0);
+  --primary: oklch(0.205 0 0);
+  --primary-foreground: oklch(0.985 0 0);
+  --secondary: oklch(0.97 0 0);
+  --secondary-foreground: oklch(0.205 0 0);
+  --studio-muted: oklch(0.97 0 0);
+  --muted-foreground: oklch(0.556 0 0);
+  --accent: oklch(0.97 0 0);
+  --accent-foreground: oklch(0.205 0 0);
+  --destructive: oklch(0.577 0.245 27.325);
+  --border: oklch(0.922 0 0);
+  --input: oklch(0.922 0 0);
+  --ring: oklch(0.708 0 0);
+  --chart-1: oklch(0.87 0 0);
+  --chart-2: oklch(0.556 0 0);
+  --chart-3: oklch(0.439 0 0);
+  --chart-4: oklch(0.371 0 0);
+  --chart-5: oklch(0.269 0 0);
+  --sidebar: oklch(0.985 0 0);
+  --sidebar-foreground: oklch(0.145 0 0);
+  --sidebar-primary: oklch(0.205 0 0);
+  --sidebar-primary-foreground: oklch(0.985 0 0);
+  --sidebar-accent: oklch(0.97 0 0);
+  --sidebar-accent-foreground: oklch(0.205 0 0);
+  --sidebar-border: oklch(0.922 0 0);
+  --sidebar-ring: oklch(0.708 0 0);
+
+  /* fonts */
+  --font-sans: 'Inter Variable', system-ui;
+  --font-mono: var(--font-geist-mono);
+  --background: oklch(1 0 0);
+  --foreground: oklch(0.145 0 0);
 }
-:root.admin-console[data-theme='dark'] {
-  --bg: #09090b;
-  --paper: #0f0f12;
-  --ink: #fafafa;
-  --muted: #a1a1aa;
-  --line: #27272a;
-  --soft: #202024;
-  --blue: #fafafa;
+
+:root.admin-console.dark {
+  --background: oklch(0.145 0 0);
+  --foreground: oklch(0.985 0 0);
+  --card: oklch(0.205 0 0);
+  --card-foreground: oklch(0.985 0 0);
+  --popover: oklch(0.205 0 0);
+  --popover-foreground: oklch(0.985 0 0);
+  --primary: oklch(0.922 0 0);
+  --primary-foreground: oklch(0.205 0 0);
+  --secondary: oklch(0.269 0 0);
+  --secondary-foreground: oklch(0.985 0 0);
+  --studio-muted: oklch(0.269 0 0);
+  --muted-foreground: oklch(0.708 0 0);
+  --accent: oklch(0.269 0 0);
+  --accent-foreground: oklch(0.985 0 0);
+  --destructive: oklch(0.704 0.191 22.216);
+  --border: oklch(1 0 0 / 10%);
+  --input: oklch(1 0 0 / 15%);
+  --ring: oklch(0.556 0 0);
+  --chart-1: oklch(0.87 0 0);
+  --chart-2: oklch(0.556 0 0);
+  --chart-3: oklch(0.439 0 0);
+  --chart-4: oklch(0.371 0 0);
+  --chart-5: oklch(0.269 0 0);
+  --sidebar: oklch(0.205 0 0);
+  --sidebar-foreground: oklch(0.985 0 0);
+  --sidebar-primary: oklch(0.488 0.243 264.376);
+  --sidebar-primary-foreground: oklch(0.985 0 0);
+  --sidebar-accent: oklch(0.269 0 0);
+  --sidebar-accent-foreground: oklch(0.985 0 0);
+  --sidebar-border: oklch(1 0 0 / 10%);
+  --sidebar-ring: oklch(0.556 0 0);
 }
-@media (prefers-color-scheme: dark) {
-  :root.admin-console:not([data-theme='light']) {
-    --bg: #09090b;
-    --paper: #0f0f12;
-    --ink: #fafafa;
-    --muted: #a1a1aa;
-    --line: #27272a;
-    --soft: #202024;
-    --blue: #fafafa;
-  }
+
+:root.admin-console {
+  --bg: var(--background);
+  --ink: var(--foreground);
+  --paper: var(--card);
+  --blue: var(--primary);
+  --soft: var(--secondary);
+  --line: var(--border);
+  --muted: var(--muted-foreground);
+  --shadow: none;
 }
-.admin-console .frame {
-  width: min(100% - 2rem, 100rem);
+.admin-console.dark {
+  color-scheme: dark;
 }
-.admin-console .header {
-  height: 4rem;
+.studio-navigation {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  height: 100%;
+  color: var(--sidebar-foreground);
 }
-.admin-console .brand {
-  font-size: 1.15rem;
-  letter-spacing: -0.045em;
+.studio-brand,
+.studio-account {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.55rem;
+  font-weight: 650;
 }
-.admin-console .sidebarLayout {
-  margin-top: 1rem;
-}
-.admin-console .workspace-content {
-  min-width: 0;
-}
-.admin-console .pageTitle {
-  padding: 0.5rem 0 1rem;
-}
-.admin-console .pageTitle h1 {
-  font-size: clamp(1.65rem, 3vw, 2rem);
-  letter-spacing: -0.04em;
-  margin: 0;
-}
-.admin-console .sidebar,
-.admin-console .panel {
-  background: var(--paper);
-  color: var(--ink);
-  border: 1px solid var(--line);
-  border-radius: 0.75rem;
-  box-shadow: var(--shadow);
-}
-.admin-console .sidebarGroup {
-  border-color: var(--line);
-}
-.admin-console .railTitle,
-.admin-console .railToggle {
-  color: var(--ink);
-  background: var(--paper);
-  border-color: var(--line);
-}
-.admin-console .sidebarGroup h2,
-.admin-console .sidebar a {
-  color: var(--muted);
-}
-.admin-console .sidebar a:hover,
-.admin-console .sidebar a.active {
-  background: var(--soft);
-  color: var(--ink);
-}
-.admin-console .sidebar a::before {
-  border-color: var(--muted);
-}
-.admin-console .cms-overview .sectionHead {
-  background: transparent;
-  border: 0;
-  flex-wrap: wrap;
-  gap: 0.75rem;
-}
-.admin-console .cms-overview h2 {
-  font-size: 1.25rem;
-  letter-spacing: -0.025em;
-  margin: 0;
-}
-.admin-console .cms-overview h3 {
-  font-size: 1rem;
-  letter-spacing: -0.02em;
-  margin: 0 0 0.8rem;
-}
-.admin-console .cms-overview .panel {
-  padding: 1rem;
-}
-.admin-console .cms-metrics {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.75rem;
-}
-.admin-console .cms-metric {
-  align-content: start;
-  color: var(--muted);
-  font-size: 0.83rem;
-  font-weight: 550;
-}
-.admin-console .cms-metric strong {
-  color: var(--ink);
-  font-size: 1.5rem;
-  font-variant-numeric: tabular-nums;
-}
-.admin-console .cms-metric:hover {
-  box-shadow: 0 3px 12px rgb(100 116 139 / 18%);
-}
-.admin-console .button,
-.admin-console .navcta {
-  background: var(--ink);
-  border-color: var(--ink);
-  color: var(--paper);
+.studio-brand span,
+.studio-account b {
+  display: grid;
+  place-items: center;
+  background: var(--primary);
+  color: var(--primary-foreground);
+  width: 2rem;
+  height: 2rem;
   border-radius: 0.5rem;
 }
-.admin-console .cms-bar meter {
-  accent-color: #0d9488;
+.studio-account {
+  border-top: 1px solid var(--border);
+  font-size: 0.85rem;
 }
-@media (min-width: 681px) {
-  .admin-console .sidebarLayout {
-    grid-template-columns: clamp(12rem, 18vw, 16rem) minmax(0, 1fr);
-    gap: 1.5rem;
+.studio-account small {
+  display: block;
+  color: var(--muted);
+  font-weight: 400;
+}
+.studio-account svg {
+  margin-left: auto;
+}
+.studio-navigation [data-sidebar='content'] {
+  padding: 0.5rem;
+  gap: 0.35rem;
+}
+.studio-navigation nav {
+  display: grid;
+  gap: 0.15rem;
+}
+.studio-navigation .sidebarGroup {
+  border: 0;
+  margin: 0;
+  padding: 0.45rem 0;
+}
+.studio-navigation .sidebarGroup h2 {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  color: var(--muted);
+  font-size: 0.75rem;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.studio-navigation a:not(.studio-brand, .studio-account) {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.42rem 0.7rem;
+  font-size: 0.85rem;
+  border-radius: 0.375rem;
+}
+.studio-navigation a:hover,
+.studio-navigation a.active {
+  background: var(--accent);
+  color: var(--foreground);
+}
+.studio-navigation .railSearchBox .rail-search {
+  background: var(--card);
+  color: var(--ink);
+  border-color: var(--line);
+}
+.studio-navigation .railSearchBox :is(svg, input::placeholder) {
+  color: var(--muted);
+}
+.studio-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0 1.25rem;
+  height: 3.5rem;
+  flex-shrink: 0;
+  background: var(--background);
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+.studio-topbar [data-slot='separator'] {
+  height: 1rem;
+}
+.studio-topbar strong {
+  text-transform: capitalize;
+  color: var(--ink);
+}
+.studio-preset {
+  margin-left: auto;
+  width: auto;
+  max-width: 7rem;
+  font-size: 0.8rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 0.35rem;
+  background: var(--card);
+}
+.studio-page {
+  width: 100%;
+  max-width: 100rem;
+  margin: 0 auto;
+  padding: clamp(1rem, 2vw, 2rem);
+  min-width: 0;
+}
+.studio-heading {
+  font-size: 1.7rem;
+  letter-spacing: -0.045em;
+  margin: 0 0 1rem;
+}
+.studio-page .panel {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 1rem;
+  box-shadow: none;
+}
+.studio-page .sectionHead {
+  background: transparent;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+}
+.studio-page .cms-overview h2 {
+  font-size: 1.2rem;
+  letter-spacing: -0.025em;
+}
+.studio-page .cms-overview h3 {
+  font-size: 1rem;
+  margin: 0 0 0.8rem;
+}
+.studio-page .cms-metrics {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+}
+.studio-stat [data-slot='card-header'] {
+  position: relative;
+  padding-right: 2rem;
+}
+.studio-stat svg {
+  position: absolute;
+  right: 0.8rem;
+  top: 0;
+  color: var(--muted);
+}
+.studio-stat [data-slot='card-title'] {
+  font-size: 1.65rem;
+  font-weight: 650;
+}
+.studio-stat:hover [data-slot='card'] {
+  background: var(--accent);
+}
+.studio-page .button {
+  background: var(--primary);
+  color: var(--primary-foreground);
+  border-color: var(--primary);
+}
+@media (max-width: 767px) {
+  .studio-topbar {
+    padding: 0 0.75rem;
   }
-  .admin-console .cms-metrics {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+  .studio-page .cms-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
-@media (min-width: 1280px) {
-  .admin-console .cms-metrics {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
+
+.studio-page :is(input, select, textarea) {
+  border-color: var(--input);
+  border-radius: calc(var(--radius) - 3px);
+  background-color: var(--card);
+}
+.studio-page .listitem {
+  border-color: var(--border);
+}
+.studio-page .cms-post span {
+  background: var(--accent);
+  color: var(--accent-foreground);
+}
+.studio-page :is(button, .button):focus-visible,
+.studio-navigation a:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+.studio-navigation .railSearchBox input::placeholder {
+  color: var(--muted-foreground);
+}
+@media (max-width: 480px) {
+  .studio-topbar > span {
+    display: none;
+  }
+  .studio-topbar strong {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 }

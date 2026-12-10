@@ -185,7 +185,11 @@ export function Shell({ site, children }: { site: Site; children: ReactNode }) {
     <Boundary>
       <QueryClientProvider client={client}>
         <BrowserRouter>
-          <Layout site={site}>{children}</Layout>
+          {site === 'admin' ? (
+            <Suspense fallback={<Loading />}>{children}</Suspense>
+          ) : (
+            <Layout site={site}>{children}</Layout>
+          )}
         </BrowserRouter>
       </QueryClientProvider>
     </Boundary>

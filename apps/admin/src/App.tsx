@@ -1,3 +1,4 @@
+import { WorkspaceShell } from './studio/WorkspaceShell'
 import {
   LayoutDashboard,
   BriefcaseBusiness,
@@ -15,7 +16,7 @@ import { UserDirectory } from './pages/UserDirectory'
 import { useEffect, useState, lazy } from 'react'
 import { NavLink, Routes, Route } from 'react-router-dom'
 import { loginLink } from '@shefin/auth-client'
-import { Sidebar, Loading, Feedback, Title, useData, NotFound } from '@shefin/ui'
+import { Loading, Feedback, Title, useData, NotFound } from '@shefin/ui'
 import type { Identity } from '@shefin/types'
 const MediaLibrary = lazy(() => import('./pages/MediaLibrary'))
 
@@ -125,41 +126,34 @@ export default function App() {
       </>
     )
   return (
-    <>
-      <div className="sidebarLayout">
-        <Sidebar label="Workspace navigation">
-          <WorkspaceLinks />
-        </Sidebar>
-        <section className="workspace-content">
-          <Title title="Workspace" />
-          <Routes>
-            <Route index element={<Overview />} />
-            <Route path="/jobs" element={<Delivery />} />
-            <Route path="/templates" element={<Templates />} />
-            <Route path="/usage" element={<Usage />} />
-            <Route path="/analytics" element={<Analytics />} />
-            <Route path="/media" element={<MediaLibrary />} />
-            <Route path="/system" element={<System />} />
-            <Route path="/users" element={<UserDirectory />} />
-            <Route path="/access" element={<Access />} />
-            <Route path="/content/:kind" element={<Contents />} />
-            <Route path="/inbox" element={<Inbox />} />
-            {[
-              'comments',
-              'subscribers',
-              'apps',
-              'audit',
-              'email-logs',
-              'guestbook',
-              'roles',
-              'sessions',
-            ].map((n) => (
-              <Route path={'/' + n} key={n} element={<Records key={n} name={n} />} />
-            ))}
-            <Route path="*" element={<NotFound />} />
-          </Routes>
-        </section>
-      </div>
-    </>
+    <WorkspaceShell name={me.data.name || 'Administrator'} links={<WorkspaceLinks />}>
+      <h1 className="studio-heading">Workspace</h1>
+      <Routes>
+        <Route index element={<Overview />} />
+        <Route path="/jobs" element={<Delivery />} />
+        <Route path="/templates" element={<Templates />} />
+        <Route path="/usage" element={<Usage />} />
+        <Route path="/analytics" element={<Analytics />} />
+        <Route path="/media" element={<MediaLibrary />} />
+        <Route path="/system" element={<System />} />
+        <Route path="/users" element={<UserDirectory />} />
+        <Route path="/access" element={<Access />} />
+        <Route path="/content/:kind" element={<Contents />} />
+        <Route path="/inbox" element={<Inbox />} />
+        {[
+          'comments',
+          'subscribers',
+          'apps',
+          'audit',
+          'email-logs',
+          'guestbook',
+          'roles',
+          'sessions',
+        ].map((n) => (
+          <Route path={'/' + n} key={n} element={<Records key={n} name={n} />} />
+        ))}
+        <Route path="*" element={<NotFound />} />
+      </Routes>
+    </WorkspaceShell>
   )
 }

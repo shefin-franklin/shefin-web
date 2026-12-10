@@ -1,3 +1,4 @@
+import { Card, CardHeader, CardDescription, CardTitle } from '../studio/ui/card'
 import { Link } from 'react-router-dom'
 import { BadgeCheck, BookOpen, Eye, FolderOpen, Mail, Users } from 'lucide-react'
 import { Empty, Feedback, Loading } from '@shefin/ui'
@@ -62,10 +63,14 @@ export function Overview() {
         <>
           <div className="cms-metrics">
             {metrics.map(({ key, label, to, Icon }) => (
-              <Link className="panel cms-metric" key={key} to={to}>
-                <Icon size={20} aria-hidden="true" />
-                <strong>{totals.data[key].toLocaleString()}</strong>
-                <span>{label}</span>
+              <Link className="studio-stat" key={key} to={to}>
+                <Card>
+                  <CardHeader>
+                    <CardDescription>{label}</CardDescription>
+                    <Icon size={20} aria-hidden="true" />
+                    <CardTitle>{totals.data[key].toLocaleString()}</CardTitle>
+                  </CardHeader>
+                </Card>
               </Link>
             ))}
           </div>
