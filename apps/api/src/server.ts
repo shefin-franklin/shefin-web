@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { app, log } from './app.js'
-import { db } from './models.js'
-import { prod, origins } from './core.js'
+import { db } from './models/models.js'
+import { prod, origins } from './middleware/core.js'
 const conf = z
   .object({
     MONGODB_URI: z.string().regex(/^mongodb(\+srv)?:\/\//),
@@ -21,12 +21,12 @@ if (prod && Object.values(origins).some((x) => !x.startsWith('https://')))
 await db.connect(conf.MONGODB_URI, { maxPoolSize: 8, serverSelectionTimeoutMS: 10000 })
 await Promise.all(Object.values(db.models).map((m) => m.init()))
 if (process.env.SEED_CONTENT_ON_START === 'true') {
-  const { seed } = await import('./seed.js')
+  const { seed } = await import('./services/seed.js')
   await seed()
   log.info('Portfolio and journal starter content is present.')
 }
 if (process.env.BOOTSTRAP_ON_START === 'true') {
-  const { seedStartupAdmin } = await import('./startup-admin.js')
+  const { seedStartupAdmin } = await import('./services/startup-admin.js')
   log.info(await seedStartupAdmin())
 }
 const server = app.listen(conf.PORT, () => log.info({ port: conf.PORT }, 'API ready'))

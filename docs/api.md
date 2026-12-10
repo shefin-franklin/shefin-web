@@ -1,6 +1,6 @@
 # REST API
 
-All application requests use /api/v1. The public OpenAPI document is at /api/v1/openapi.json. Read the interactive reference at /docs. Query string parameters, field limits and defaults for content are defined in packages/validation and apps/api/src/content.ts.
+All application requests use /api/v1. The public OpenAPI document is at /api/v1/openapi.json. Read the interactive reference at /docs. Query string parameters, field limits and defaults for content are defined in packages/validation and apps/api/src/routes/content.ts.
 
 Successful operations normally return a JSON object with success and data. Errors have success=false, a stable error code, a user-facing message and a request ID where available. Health, the XML feeds, the generated OpenAPI document and redirects use their standard HTTP response formats.
 

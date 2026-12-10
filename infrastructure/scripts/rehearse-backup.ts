@@ -4,7 +4,7 @@ import { randomUUID } from 'node:crypto'
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { db } from '../../apps/api/src/models'
+import { db } from '../../apps/api/src/models/models'
 
 const base = 'mongodb://127.0.0.1:27018/'
 const suffix = randomUUID().replaceAll('-', '')

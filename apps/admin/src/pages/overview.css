@@ -1,0 +1,43 @@
+.cms-overview {
+  display: grid;
+  gap: 1.25rem;
+  min-width: 0;
+}
+.cms-metrics,
+.cms-columns {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+}
+.cms-columns {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  align-items: start;
+}
+.cms-metric {
+  display: grid;
+  gap: 0.5rem;
+  text-decoration: none;
+}
+.cms-metric strong {
+  font-size: clamp(1.6rem, 3vw, 2.5rem);
+  line-height: 1;
+}
+.cms-bar {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.25rem;
+  margin: 1rem 0;
+}
+.cms-bar meter {
+  width: 100%;
+  grid-column: 1/-1;
+}
+.cms-event {
+  display: grid;
+  gap: 0.25rem;
+  margin: 1rem 0;
+  overflow-wrap: anywhere;
+}
+.cms-event time {
+  font-size: 0.85rem;
+}

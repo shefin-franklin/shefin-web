@@ -17,13 +17,13 @@ Object.assign(process.env, {
   ADMIN_URL: 'http://localhost:5276',
   LOG_LEVEL: 'silent',
 })
-const { db, User, Inbox } = await import('../../apps/api/src/models')
+const { db, User, Inbox } = await import('../../apps/api/src/models/models')
 const uri = process.env.TEST_MONGODB_URI || 'mongodb://127.0.0.1:27018/?directConnection=true'
 if (!/^mongodb:\/\/(127\.0\.0\.1|localhost):\d+\//.test(uri))
   throw Error('Use an isolated loopback MongoDB instance.')
 await db.connect(uri, { dbName })
 const { app } = await import('../../apps/api/src/app'),
-  { seal } = await import('../../apps/api/src/core')
+  { seal } = await import('../../apps/api/src/middleware/core')
 await Promise.all(Object.values(db.models).map((m) => m.init()))
 // These fixture credentials exist only in a random local test database.
 for (const device of ['desktop', 'mobile'])

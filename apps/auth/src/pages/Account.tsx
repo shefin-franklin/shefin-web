@@ -1,0 +1,172 @@
+import Security, { Notices } from './Security'
+import { useEffect } from 'react'
+import { Link, NavLink, useLocation } from 'react-router-dom'
+import { api, origins } from '@shefin/api-client'
+import { Sidebar, Loading, Form, Field, Title, useData, Feedback, NotFound } from '@shefin/ui'
+import type { Identity } from '@shefin/types'
+function Sessions() {
+  const q = useData<{ _id: string; agent: string; createdAt: string }[]>('/auth/sessions')
+  return (
+    <>
+      <h2>Active sessions</h2>
+      {q.data?.map((s) => (
+        <div className="listitem" key={s._id}>
+          <span>
+            {s.agent}
+            <br />
+            {new Date(s.createdAt).toLocaleString()}
+          </span>
+          <Form
+            label="Revoke"
+            submit={() => api('/auth/sessions/' + s._id, 'DELETE')}
+            after={q.refetch}
+          >
+            {null}
+          </Form>
+        </div>
+      ))}
+      <Form
+        label="Sign out everywhere"
+        submit={() => api('/auth/sessions/all', 'DELETE')}
+        after={() => location.assign('/login')}
+      >
+        {null}
+      </Form>
+    </>
+  )
+}
+function Apps() {
+  const q = useData<{ name: string; origin: string }[]>('/auth/apps')
+  return (
+    <>
+      <h2>Applications</h2>
+      {q.data?.map((a) => (
+        <a className="listitem" key={a.origin} href={a.origin}>
+          {a.name} ↗
+        </a>
+      ))}
+    </>
+  )
+}
+export function Account() {
+  const q = useData<Identity>('/auth/me'),
+    seg = useLocation().pathname.split('/')[2] || 'profile'
+  useEffect(() => {
+    if ((q.error as { status?: number } | null)?.status === 401)
+      location.replace('/login?returnTo=' + encodeURIComponent(location.href))
+  }, [q.error])
+  if (q.isPending) return <Loading label="Loading account…" />
+  if (q.error)
+    return (
+      <>
+        <Title title="Account" />
+        <Feedback error={q.error} />
+        <Link to="/login" className="button">
+          Sign in
+        </Link>
+      </>
+    )
+  const u = q.data
+  return (
+    <>
+      <Title kicker="Account" title={u.name}>
+        {u.email}
+      </Title>
+      <div className="sidebarLayout">
+        <Sidebar label="Account navigation">
+          {['profile', 'security', 'sessions', 'apps', 'notifications', 'privacy'].map((s) => (
+            <NavLink key={s} to={'/account/' + s}>
+              {s}
+            </NavLink>
+          ))}
+          {u.role !== 'user' && <a href={origins.admin}>Administration ↗</a>}
+          <Form
+            label="Sign out"
+            submit={() => api('/auth/logout', 'POST')}
+            after={() => location.assign('/login')}
+          >
+            {null}
+          </Form>
+        </Sidebar>
+        <section className="panel">
+          {seg === 'profile' ? (
+            <>
+              <Form
+                after={q.refetch}
+                submit={(d) => api('/auth/profile', 'PATCH', Object.fromEntries(d))}
+              >
+                <Field name="name" label="Display name" value={u.name} />
+                <Field name="username" label="Username" value={u.username} required={false} />
+              </Form>
+              <Form label="Upload profile photo" submit={(d) => api('/account/avatar', 'POST', d)}>
+                <label>
+                  Profile photograph
+                  <input
+                    name="file"
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp"
+                    required
+                  />
+                </label>
+              </Form>
+            </>
+          ) : seg === 'security' ? (
+            <Security />
+          ) : seg === 'sessions' ? (
+            <Sessions />
+          ) : seg === 'apps' ? (
+            <Apps />
+          ) : seg === 'notifications' ? (
+            <>
+              <Notices />
+              <Form
+                submit={(d) => api('/auth/profile', 'PATCH', { newsletter: !!d.get('newsletter') })}
+              >
+                <label>
+                  <input type="checkbox" name="newsletter" defaultChecked={u.newsletter} />
+                  Allow publication notifications
+                </label>
+              </Form>
+            </>
+          ) : seg === 'privacy' ? (
+            <>
+              <Form
+                label="Export account data"
+                submit={async () => {
+                  const data = await api('/auth/export'),
+                    url = URL.createObjectURL(
+                      new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }),
+                    ),
+                    a = document.createElement('a')
+                  a.href = url
+                  a.download = 'shefin-account.json'
+                  a.click()
+                  setTimeout(() => URL.revokeObjectURL(url), 1000)
+                  return 'Export downloaded.'
+                }}
+              >
+                {null}
+              </Form>
+              <Form
+                label="Delete account"
+                submit={async (d) => {
+                  if (!confirm('Permanently delete your account?')) return 'Cancelled.'
+                  await api('/auth/account', 'DELETE', { password: d.get('password') })
+                  location.assign('/login')
+                }}
+              >
+                <Field
+                  name="password"
+                  type="password"
+                  label="Confirm password for account deletion"
+                />
+              </Form>
+            </>
+          ) : (
+            <NotFound />
+          )}
+        </section>
+      </div>
+    </>
+  )
+}

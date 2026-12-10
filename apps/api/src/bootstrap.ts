@@ -1,6 +1,6 @@
 import { Secret, TOTP } from 'otpauth'
-import { db, User, Session } from './models.js'
-import { seal, record } from './core.js'
+import { db, User, Session } from './models/models.js'
+import { seal, record } from './middleware/core.js'
 import { hash } from 'argon2'
 import { email, password } from '../../../packages/validation/src/index.js'
 const address = email.parse(process.env.BOOTSTRAP_EMAIL)

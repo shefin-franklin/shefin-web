@@ -1,4 +1,4 @@
-import { db, Content } from '../../apps/api/src/models'
+import { db, Content } from '../../apps/api/src/models/models'
 await db.connect(process.env.MONGODB_URI!)
 try {
   await Content.updateMany({ aliases: { $exists: false } }, [{ $set: { aliases: ['$slug'] } }])

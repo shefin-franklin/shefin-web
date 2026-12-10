@@ -77,3 +77,5 @@ The built-in author role grants article creation and editing of its owner’s dr
 Verified users can select **Sign in by email code** on the identity app. Sign-in codes expire, are single-use and have a separate purpose from password-reset and verification codes. Accounts with MFA still need an authenticator or recovery code.
 
 When GitHub OAuth is configured, sign in to Shefin.dev and open **Account → Security → Link GitHub account**. Confirm the current password and authorize GitHub. Subsequent sign-ins match GitHub’s numeric account ID. Users can unlink GitHub in Security. The API uses PKCE and a ten-minute browser-bound state cookie and discards the provider access token after reading the profile.
+
+New sign-ins receive a signed HS256 JWT in the API’s HttpOnly cookie. Each request validates the token and checks its digest against a live session, including idle expiry, user status and authentication version. Active opaque cookies issued before the migration continue to work until revoked or expired.

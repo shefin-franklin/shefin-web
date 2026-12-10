@@ -1,0 +1,117 @@
+import { Link } from 'react-router-dom'
+import { BadgeCheck, BookOpen, Eye, FolderOpen, Mail, Users } from 'lucide-react'
+import { Empty, Feedback, Loading } from '@shefin/ui'
+import { useDashboard } from '../hooks/useDashboard'
+import './overview.css'
+
+const metrics = [
+  { key: 'articles', label: 'Published articles', to: '/content/posts', Icon: BookOpen },
+  { key: 'projects', label: 'Portfolio projects', to: '/content/projects', Icon: FolderOpen },
+  { key: 'users', label: 'Accounts', to: '/users', Icon: Users },
+  { key: 'verified', label: 'Verified accounts', to: '/users', Icon: BadgeCheck },
+  { key: 'subscribers', label: 'Active subscribers', to: '/subscribers', Icon: Mail },
+  { key: 'views', label: 'Article views', to: '/analytics', Icon: Eye },
+]
+const queues = [
+  ['drafts', 'Article drafts', '/content/posts'],
+  ['scheduled', 'Scheduled articles', '/content/posts'],
+  ['comments', 'Pending comments', '/comments'],
+  ['inquiries', 'Unread inquiries', '/inbox'],
+]
+const activity = [
+  ['newUsers', 'Registrations'],
+  ['posts', 'New articles'],
+  ['comments', 'Comments'],
+  ['subscribers', 'Subscriptions'],
+  ['inquiries', 'Inquiries'],
+] as const
+
+export function Overview() {
+  const { totals, week } = useDashboard()
+  const refreshing = totals.isFetching || week.isFetching
+  const weekly = week.data
+  const peak = weekly ? Math.max(1, ...activity.map(([key]) => weekly[key])) : 1
+  return (
+    <div className="cms-overview">
+      <header className="sectionHead">
+        <h2>Overview</h2>
+        <div className="actions">
+          <button
+            type="button"
+            disabled={refreshing}
+            onClick={() => {
+              void totals.refetch()
+              void week.refetch()
+            }}
+          >
+            {refreshing ? 'Refreshing…' : 'Refresh overview'}
+          </button>
+          <Link className="button" to="/content/posts">
+            Manage articles
+          </Link>
+        </div>
+      </header>
+      {totals.error ? (
+        <Feedback error={totals.error} />
+      ) : !totals.data ? (
+        <Loading label="Loading overview…" />
+      ) : (
+        <>
+          <div className="cms-metrics">
+            {metrics.map(({ key, label, to, Icon }) => (
+              <Link className="panel cms-metric" key={key} to={to}>
+                <Icon size={20} aria-hidden="true" />
+                <strong>{totals.data[key].toLocaleString()}</strong>
+                <span>{label}</span>
+              </Link>
+            ))}
+          </div>
+          <section className="panel">
+            <h3>Editorial queue</h3>
+            {queues.map(([key, label, to]) => (
+              <Link className="listitem" to={to} key={key}>
+                {label}
+                <strong>{totals.data[key]}</strong>
+              </Link>
+            ))}
+          </section>
+        </>
+      )}
+      {week.error ? (
+        <Feedback error={week.error} />
+      ) : !weekly ? (
+        <Loading label="Loading activity…" />
+      ) : (
+        <div className="cms-columns">
+          <section className="panel">
+            <h3>Last seven days</h3>
+            {activity.map(([key, label]) => (
+              <div className="cms-bar" key={key}>
+                <span>{label}</span>
+                <strong>{weekly[key]}</strong>
+                <meter aria-label={label} min={0} max={peak} value={weekly[key]} />
+              </div>
+            ))}
+            <Link to="/jobs">Failed email deliveries · {weekly.emails}</Link>
+          </section>
+          <section className="panel">
+            <h3>Recent activity</h3>
+            {weekly.events.length ? (
+              weekly.events.map((event) => (
+                <div className="cms-event" key={event._id}>
+                  <strong>{event.action}</strong>
+                  <time dateTime={event.createdAt}>
+                    {new Date(event.createdAt).toLocaleString()}
+                  </time>
+                </div>
+              ))
+            ) : (
+              <Empty>No recent activity.</Empty>
+            )}
+            <Link to="/audit">View audit log</Link>
+          </section>
+        </div>
+      )}
+    </div>
+  )
+}

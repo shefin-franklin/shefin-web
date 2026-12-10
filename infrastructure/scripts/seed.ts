@@ -1,5 +1,5 @@
-import { db } from '../../apps/api/src/models'
-import { seed } from '../../apps/api/src/seed'
+import { db } from '../../apps/api/src/models/models'
+import { seed } from '../../apps/api/src/services/seed'
 await db.connect(process.env.MONGODB_URI!)
 try {
   await seed()

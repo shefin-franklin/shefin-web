@@ -2,10 +2,10 @@ import { beforeAll, afterAll, describe, expect, it, vi } from 'vitest'
 import request from 'supertest'
 import { TOTP, Secret } from 'otpauth'
 import { Writable } from 'node:stream'
-import { cloud } from '../apps/api/src/cloud'
-import { drain } from '../apps/api/src/jobs'
-import { Role, Job, WorkingDraft, Audit, Media, Revision } from '../apps/api/src/models'
-import { createHash, randomUUID } from 'node:crypto'
+import { cloud } from '../apps/api/src/services/cloud'
+import { drain } from '../apps/api/src/services/jobs'
+import { Role, Job, WorkingDraft, Audit, Media, Revision } from '../apps/api/src/models/models'
+import { createHash, randomBytes, randomUUID } from 'node:crypto'
 import { app } from '../apps/api/src/app'
 import {
   db,
@@ -17,10 +17,10 @@ import {
   Inbox,
   Subscriber,
   Interaction,
-} from '../apps/api/src/models'
-import { origins, digest, seal } from '../apps/api/src/core'
-import { consume, issue } from '../apps/api/src/auth'
-import { slugFor } from '../apps/api/src/content'
+} from '../apps/api/src/models/models'
+import { origins, digest, seal } from '../apps/api/src/middleware/core'
+import { consume, issue } from '../apps/api/src/services/verification-codes'
+import { slugFor } from '../apps/api/src/routes/content'
 const req = request(app),
   addr = 'student@example.invalid',
   pass = 'a long test passphrase',
@@ -136,6 +136,7 @@ describe.sequential('centralized platform', () => {
   it('shares one host-only session across approved apps and denies privilege escalation', async () => {
     const r = await write('/auth/login').send({ email: addr, password: pass }).expect(200)
     cookie = cookieOf(r)
+    expect(cookie.split('=')[1].split('.')).toHaveLength(3)
     expect(r.headers['set-cookie'][0]).toContain('HttpOnly')
     expect(r.headers['set-cookie'][0]).not.toContain('Domain=')
     for (const site of ['auth', 'portfolio', 'blog', 'admin'])
@@ -143,6 +144,22 @@ describe.sequential('centralized platform', () => {
     await read('/admin/overview', 'admin').expect(403)
     await write('/auth/profile', 'auth', cookie, 'patch').send({ role: 'admin' }).expect(400)
     await write('/auth/password', 'blog').send({}).expect(403)
+  })
+  it('honors an existing opaque cookie only while its stored session is live', async () => {
+    const user = await User.findOne({ email: addr }).orFail()
+    const raw = randomBytes(32).toString('base64url')
+    const legacyCookie = 'shefin_session=' + raw
+    const expires = new Date(Date.now() + 3600000)
+    await Session.create({
+      user: user._id,
+      digest: digest(raw),
+      authVersion: user.authVersion,
+      expires,
+      idle: expires,
+    })
+    await read('/auth/me', 'blog', legacyCookie).expect(200)
+    await write('/auth/logout', 'auth', legacyCookie).expect(200)
+    await read('/auth/me', 'blog', legacyCookie).expect(401)
   })
   it('checks idle expiry and revokes sessions after a password reset', async () => {
     const r = await write('/auth/login').send({ email: addr, password: pass })

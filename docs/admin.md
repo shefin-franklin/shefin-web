@@ -26,7 +26,7 @@ The media library supports multiple files, folder selection, search, previews, c
 
 ## Access and operations
 
-The Access screen can create custom roles using the permission catalog in apps/api/src/access.ts. Assign global roles to verified MFA-enabled accounts or app-scoped grants under a registered application. Built-in bootstrap admin identities are protected. Ordinary user suspension revokes sessions. Use audit, delivery, usage and diagnostics screens for investigation. System exports include every matching record in one download. Content and inquiries use JSON. Subscriber CSV contains email and subscription date for active subscribers. Each export reads from a single database snapshot in small batches. If a download fails, retry it to obtain a fresh snapshot. Browser memory must accommodate the downloaded file. Use a database backup for complete recovery.
+The Access screen can create custom roles using the permission catalog in apps/api/src/services/access.ts. Assign global roles to verified MFA-enabled accounts or app-scoped grants under a registered application. Built-in bootstrap admin identities are protected. Ordinary user suspension revokes sessions. Use audit, delivery, usage and diagnostics screens for investigation. System exports include every matching record in one download. Content and inquiries use JSON. Subscriber CSV contains email and subscription date for active subscribers. Each export reads from a single database snapshot in small batches. If a download fails, retry it to obtain a fresh snapshot. Browser memory must accommodate the downloaded file. Use a database backup for complete recovery.
 
 Search **Users** by name or email and filter by verification or suspension status. Results show 25 accounts per page. The **Access** form uses the same directory when selecting an account for a role assignment. Changing the search, status or page clears the selection.
 
@@ -37,3 +37,5 @@ The upload queue shows transfer progress from the browser to the API. Processing
 ## Replace media in an entry
 
 Upload the replacement and copy its library URL. Open **Replace in content** on the original asset, select the entry, paste the replacement URL and confirm. This updates exact URLs in the cover, body and custom fields, including screenshot lists. Published entries change immediately. Each replacement saves the preceding revision. If another editor saved first, refresh the entry list before trying again.
+
+The overview follows the CMS layout in [tuin77/admin-dashboard](https://github.com/tuin77/admin-dashboard). The editorial queue shows current counts. The activity chart counts events over the last seven days, and the audit feed lists the eight most recent actions.

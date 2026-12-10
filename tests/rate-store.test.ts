@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 import { randomUUID } from 'node:crypto'
-import { rateStore } from '../apps/api/src/rate-store'
+import { rateStore } from '../apps/api/src/services/rate-store'
 it.skipIf(!process.env.REDIS_URL)(
   'shares Redis counts by limiter scope and expires each window',
   async () => {

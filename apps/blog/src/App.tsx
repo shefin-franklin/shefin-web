@@ -1,9 +1,9 @@
 import { Routes, Route } from 'react-router-dom'
 import { NotFound } from '@shefin/ui'
-import { Browse } from './Browse'
-import { Post } from './Article'
-import { FollowingFeed, Library } from './Library'
-import { Subscription } from './Newsletter'
+import { Browse } from './pages/Browse'
+import { Post } from './pages/Article'
+import { FollowingFeed, Library } from './pages/Library'
+import { Subscription } from './pages/Newsletter'
 
 export default function App() {
   return (

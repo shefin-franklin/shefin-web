@@ -4,15 +4,15 @@
 
 Work from the repository root. Fetch main and inspect git status before editing. The four React/Vite apps share one Express/MongoDB API. Portfolio content identifies Shefin Franklin as a first-year B.Tech CSE student at College of Engineering Trivandrum.
 
-| Area                                       | Entry point                                          |
-| ------------------------------------------ | ---------------------------------------------------- |
-| Portfolio, journal, identity, admin routes | apps/{portfolio,blog,auth,admin}/src/App.tsx         |
-| Page shell, navigation and loading UI      | packages/ui/src/index.tsx, sidebar.tsx and style.css |
-| API boot and router mounting               | apps/api/src/server.ts and app.ts                    |
-| Models, content defaults, privileged seed  | apps/api/src/models.ts, seed.ts and startup-admin.ts |
-| Hosting                                    | render.yaml and each frontend’s vercel.json          |
+| Area                                       | Entry point                                                                     |
+| ------------------------------------------ | ------------------------------------------------------------------------------- |
+| Portfolio, journal, identity, admin routes | apps/{portfolio,blog,auth,admin}/src/App.tsx                                    |
+| Page shell, navigation and loading UI      | packages/ui/src/index.tsx, sidebar.tsx and style.css                            |
+| API boot and router mounting               | apps/api/src/server.ts and app.ts                                               |
+| Models, content defaults, privileged seed  | apps/api/src/models/models.ts and apps/api/src/services/{seed,startup-admin}.ts |
+| Hosting                                    | render.yaml and each frontend’s vercel.json                                     |
 
-The journal route table lives in `apps/blog/src/App.tsx`. Edit `Browse.tsx` for searches and listings, `Article.tsx` for public posts and previews, `Library.tsx` for bookmarks and followed categories, and `Newsletter.tsx` for subscription forms.
+The journal route table lives in `apps/blog/src/App.tsx`. In `apps/blog/src/pages`, edit `Browse.tsx` for searches and listings, `Article.tsx` for public posts and previews, `Library.tsx` for bookmarks and followed categories, and `Newsletter.tsx` for subscription forms.
 
 ## Run and verify
 
