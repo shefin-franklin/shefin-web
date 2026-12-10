@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom'
 import { BadgeCheck, BookOpen, Eye, FolderOpen, Mail, Users } from 'lucide-react'
 import { Empty, Feedback, Loading } from '@shefin/ui'
 import { useDashboard } from '../hooks/useDashboard'
+import { ContentCharts } from '../components/ContentCharts'
 import './overview.css'
 
 const metrics = [
@@ -27,8 +28,8 @@ const activity = [
 ] as const
 
 export function Overview() {
-  const { totals, week } = useDashboard()
-  const refreshing = totals.isFetching || week.isFetching
+  const { totals, week, posts, traffic, days, setDays } = useDashboard()
+  const refreshing = totals.isFetching || week.isFetching || posts.isFetching || traffic.isFetching
   const weekly = week.data
   const peak = weekly ? Math.max(1, ...activity.map(([key]) => weekly[key])) : 1
   return (
@@ -42,12 +43,14 @@ export function Overview() {
             onClick={() => {
               void totals.refetch()
               void week.refetch()
+              void posts.refetch()
+              void traffic.refetch()
             }}
           >
             {refreshing ? 'Refreshing…' : 'Refresh overview'}
           </button>
-          <Link className="button" to="/content/posts">
-            Manage articles
+          <Link className="button" to="/content/posts?create=1">
+            New article
           </Link>
         </div>
       </header>
@@ -66,17 +69,9 @@ export function Overview() {
               </Link>
             ))}
           </div>
-          <section className="panel">
-            <h3>Editorial queue</h3>
-            {queues.map(([key, label, to]) => (
-              <Link className="listitem" to={to} key={key}>
-                {label}
-                <strong>{totals.data[key]}</strong>
-              </Link>
-            ))}
-          </section>
         </>
       )}
+      <ContentCharts traffic={traffic} posts={posts} days={days} setDays={setDays} />
       {week.error ? (
         <Feedback error={week.error} />
       ) : !weekly ? (
@@ -112,6 +107,42 @@ export function Overview() {
           </section>
         </div>
       )}
+      <div className="cms-chart-grid">
+        <section className="panel">
+          <div className="cms-card-head">
+            <h3>Recent posts</h3>
+            <Link to="/content/posts">Manage articles</Link>
+          </div>
+          {posts.error ? (
+            <Feedback error={posts.error} />
+          ) : posts.isPending ? (
+            <Loading />
+          ) : !posts.data.length ? (
+            <Empty>No posts yet.</Empty>
+          ) : (
+            posts.data.slice(0, 5).map((post) => (
+              <div className="cms-post" key={post._id}>
+                <div>
+                  <strong>{post.title}</strong>
+                  <small>{post.category || 'Uncategorized'}</small>
+                </div>
+                <span>{post.status}</span>
+              </div>
+            ))
+          )}
+        </section>
+        {totals.data && (
+          <section className="panel">
+            <h3>Editorial queue</h3>
+            {queues.map(([key, label, to]) => (
+              <Link className="listitem" to={to} key={key}>
+                {label}
+                <strong>{totals.data[key]}</strong>
+              </Link>
+            ))}
+          </section>
+        )}
+      </div>
     </div>
   )
 }

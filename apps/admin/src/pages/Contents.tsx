@@ -1,5 +1,5 @@
 import { useState, lazy, Suspense } from 'react'
-import { useParams } from 'react-router-dom'
+import { useParams, useSearchParams } from 'react-router-dom'
 import { api } from '@shefin/api-client'
 import { Loading, Form, Feedback, Empty, useData } from '@shefin/ui'
 import type { Entry } from '@shefin/types'
@@ -9,6 +9,8 @@ export function Contents() {
   return <Entries key={kind} kind={kind} />
 }
 function Entries({ kind }: { kind: string }) {
+  const [params, setParams] = useSearchParams()
+  const creating = params.get('create') === '1'
   const [selected, select] = useState<string[]>([]),
     [copy, setCopy] = useState<Entry | null>(null),
     [edit, setEdit] = useState<Entry | 'new' | null>(null),
@@ -17,13 +19,14 @@ function Entries({ kind }: { kind: string }) {
     q = useData<Entry[]>(
       '/admin/content/' + kind + '?page=' + page + '&q=' + encodeURIComponent(search),
     )
-  return edit ? (
+  return edit || creating ? (
     <Suspense fallback={<Loading label="Loading editor…" />}>
       <Editor
         kind={kind}
-        entry={edit === 'new' ? undefined : edit}
+        entry={edit === 'new' || !edit ? undefined : edit}
         initial={copy || undefined}
         done={() => {
+          if (creating) setParams({}, { replace: true })
           setEdit(null)
           setCopy(null)
           q.refetch()

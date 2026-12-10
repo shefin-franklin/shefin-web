@@ -1,0 +1,122 @@
+import {
+  BarChart,
+  Bar,
+  Cell,
+  LineChart,
+  Line,
+  CartesianGrid,
+  ResponsiveContainer,
+  XAxis,
+  YAxis,
+  Tooltip,
+} from 'recharts'
+import { Empty, Feedback, Loading } from '@shefin/ui'
+import type { Entry } from '@shefin/types'
+import type { UseQueryResult } from '@tanstack/react-query'
+
+const colors = ['#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#ec4899']
+type Traffic = { _id: string; views: number }
+
+export function ContentCharts({
+  traffic,
+  posts,
+  days,
+  setDays,
+}: {
+  traffic: UseQueryResult<Traffic[]>
+  posts: UseQueryResult<Entry[]>
+  days: number
+  setDays: (days: number) => void
+}) {
+  const counts = new Map<string, number>()
+  for (const post of posts.data ?? []) {
+    const label = post.category || 'Uncategorized'
+    counts.set(label, (counts.get(label) ?? 0) + 1)
+  }
+  const categories = Array.from(counts, ([category, articles]) => ({ category, articles })).sort(
+    (a, b) => b.articles - a.articles,
+  )
+  const daily = new Map(traffic.data?.map((row) => [row._id, row.views]))
+  const views = Array.from({ length: days }, (_, i) => {
+    const date = new Date(Date.now() - (days - i - 1) * 86400000).toISOString().slice(0, 10)
+    return { date: date.slice(5), views: daily.get(date) ?? 0 }
+  })
+  return (
+    <div className="cms-chart-grid">
+      <section className="panel">
+        <div className="cms-card-head">
+          <h3>Content performance</h3>
+          <select
+            aria-label="Traffic date range"
+            value={days}
+            onChange={(e) => setDays(Number(e.target.value))}
+          >
+            {[7, 30, 90].map((n) => (
+              <option key={n} value={n}>
+                Last {n} days
+              </option>
+            ))}
+          </select>
+        </div>
+        {traffic.error ? (
+          <Feedback error={traffic.error} />
+        ) : traffic.isPending ? (
+          <Loading />
+        ) : !traffic.data?.length ? (
+          <Empty>No page views in this period.</Empty>
+        ) : (
+          <>
+            <p className="cms-chart-key">
+              Page views · {views.reduce((sum, row) => sum + row.views, 0).toLocaleString()}
+            </p>
+            <ResponsiveContainer width="100%" height={210}>
+              <LineChart data={views}>
+                <CartesianGrid stroke="var(--line)" vertical={false} />
+                <XAxis dataKey="date" minTickGap={24} />
+                <YAxis allowDecimals={false} width={36} />
+                <Tooltip />
+                <Line
+                  name="Page views"
+                  type="monotone"
+                  dataKey="views"
+                  stroke={colors[0]}
+                  strokeWidth={2.5}
+                  dot={false}
+                />
+              </LineChart>
+            </ResponsiveContainer>
+          </>
+        )}
+      </section>
+      <section className="panel">
+        <h3>Content by category</h3>
+        {posts.error ? (
+          <Feedback error={posts.error} />
+        ) : posts.isPending ? (
+          <Loading />
+        ) : !categories.length ? (
+          <Empty>No articles to categorize.</Empty>
+        ) : (
+          <>
+            <p className="cms-chart-key">
+              Across the {posts.data.length} most recently updated articles
+            </p>
+            <ResponsiveContainer width="100%" height={210}>
+              <BarChart data={categories.slice(0, 6)}>
+                <CartesianGrid stroke="var(--line)" vertical={false} />
+                <XAxis dataKey="category" tickFormatter={(value) => String(value).slice(0, 12)} />
+                <YAxis allowDecimals={false} width={32} />
+                <Tooltip />
+                <Bar name="Articles" dataKey="articles" radius={[5, 5, 0, 0]}>
+                  {categories.slice(0, 6).map((row, i) => (
+                    <Cell key={row.category} fill={colors[i]} />
+                  ))}
+                </Bar>
+              </BarChart>
+            </ResponsiveContainer>
+          </>
+        )}
+      </section>
+    </div>
+  )
+}
