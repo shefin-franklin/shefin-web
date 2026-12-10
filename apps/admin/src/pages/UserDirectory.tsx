@@ -1,3 +1,6 @@
+import { NativeSelect } from '../studio/ui/native-select'
+import { Button } from '../studio/ui/button'
+import { Input } from '../studio/ui/input'
 import { useState } from 'react'
 import { api } from '@shefin/api-client'
 import { Empty, Feedback, Form, useData } from '@shefin/ui'
@@ -30,7 +33,7 @@ export function UserDirectory({ picker = false }: { picker?: boolean }) {
       <div className="row">
         <label>
           Search by name or email
-          <input
+          <Input
             type="search"
             value={input}
             onChange={(e) => setInput(e.target.value)}
@@ -43,7 +46,8 @@ export function UserDirectory({ picker = false }: { picker?: boolean }) {
             }}
           />
         </label>
-        <button
+        <Button
+          variant="outline"
           type="button"
           onClick={() => {
             setSearch(input)
@@ -51,10 +55,10 @@ export function UserDirectory({ picker = false }: { picker?: boolean }) {
           }}
         >
           Search accounts
-        </button>
+        </Button>
         <label>
           Account status
-          <select
+          <NativeSelect
             value={status}
             onChange={(e) => {
               setStatus(e.target.value)
@@ -66,7 +70,7 @@ export function UserDirectory({ picker = false }: { picker?: boolean }) {
                 {s[0].toUpperCase() + s.slice(1)}
               </option>
             ))}
-          </select>
+          </NativeSelect>
         </label>
       </div>
       {query.isPending ? (
@@ -78,7 +82,7 @@ export function UserDirectory({ picker = false }: { picker?: boolean }) {
       ) : picker ? (
         <label>
           Account
-          <select
+          <NativeSelect
             required
             name="user"
             value={selected}
@@ -90,7 +94,7 @@ export function UserDirectory({ picker = false }: { picker?: boolean }) {
                 {u.name} · {u.email}
               </option>
             ))}
-          </select>
+          </NativeSelect>
         </label>
       ) : (
         query.data.items.map((u) => (
@@ -120,7 +124,8 @@ export function UserDirectory({ picker = false }: { picker?: boolean }) {
       )}
       {picker && !query.data?.items.length && <input name="user" type="hidden" value="" />}
       <div className="actions">
-        <button
+        <Button
+          variant="outline"
           type="button"
           disabled={page === 1}
           onClick={() => {
@@ -129,9 +134,10 @@ export function UserDirectory({ picker = false }: { picker?: boolean }) {
           }}
         >
           Previous
-        </button>
+        </Button>
         <span aria-live="polite">Page {page}</span>
-        <button
+        <Button
+          variant="outline"
           type="button"
           disabled={!query.data?.more}
           onClick={() => {
@@ -140,7 +146,7 @@ export function UserDirectory({ picker = false }: { picker?: boolean }) {
           }}
         >
           Next
-        </button>
+        </Button>
       </div>
     </section>
   )

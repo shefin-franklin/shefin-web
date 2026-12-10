@@ -1,3 +1,5 @@
+import { Button } from '../studio/ui/button'
+import { NativeSelect } from '../studio/ui/native-select'
 import { useState } from 'react'
 import { api } from '@shefin/api-client'
 import { Feedback, Field, Form, useData } from '@shefin/ui'
@@ -41,22 +43,32 @@ export function MediaReplacement({ id }: { id: string }) {
             >
               <label>
                 Content entry
-                <select name="entry" required>
+                <NativeSelect name="entry" required>
                   {usage.data.items.map((item) => (
                     <option key={item._id} value={item._id}>
                       {item.title} ({item.kind}, {item.status})
                     </option>
                   ))}
-                </select>
+                </NativeSelect>
               </label>
               <Field name="replacementUrl" label="Replacement library URL" type="url" />
             </Form>
           ) : (
             <p>No matching entries on this page.</p>
           )}
-          <button onClick={() => usage.refetch()}>Refresh entries</button>
-          {page > 1 && <button onClick={() => setPage(page - 1)}>Previous entries</button>}
-          {usage.data.more && <button onClick={() => setPage(page + 1)}>Next entries</button>}
+          <Button variant="outline" onClick={() => usage.refetch()}>
+            Refresh entries
+          </Button>
+          {page > 1 && (
+            <Button variant="outline" onClick={() => setPage(page - 1)}>
+              Previous entries
+            </Button>
+          )}
+          {usage.data.more && (
+            <Button variant="outline" onClick={() => setPage(page + 1)}>
+              Next entries
+            </Button>
+          )}
         </>
       ) : (
         <p>Loading entries…</p>

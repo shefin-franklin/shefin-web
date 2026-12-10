@@ -1,3 +1,4 @@
+import { NativeSelect } from './ui/native-select'
 import { useEffect, useState, type ReactNode } from 'react'
 import { useLocation } from 'react-router-dom'
 import { Layers3, ExternalLink, SunMoon } from 'lucide-react'
@@ -91,8 +92,8 @@ export function WorkspaceShell({
           <span>Workspace</span>
           <span aria-hidden="true">/</span>
           <strong>{page}</strong>
-          <select
-            className="studio-preset"
+          <NativeSelect
+            className="ml-auto"
             aria-label="Dashboard color preset"
             value={preset}
             onChange={(event) => {
@@ -104,7 +105,7 @@ export function WorkspaceShell({
             <option value="tangerine">Tangerine</option>
             <option value="soft-pop">Soft Pop</option>
             <option value="brutalist">Brutalist</option>
-          </select>
+          </NativeSelect>
           <Button
             variant="ghost"
             size="icon"

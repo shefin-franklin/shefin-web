@@ -1,3 +1,7 @@
+import { Checkbox } from '../studio/ui/checkbox'
+import { Input } from '../studio/ui/input'
+import { NativeSelect } from '../studio/ui/native-select'
+import { Button } from '../studio/ui/button'
 import { Attributes, valuesFrom } from '../components/Attributes'
 import { useEffect, useRef, useState } from 'react'
 import { useEditor, EditorContent } from '@tiptap/react'
@@ -106,9 +110,9 @@ export function Editor({
     storage.current = true
   }
   const toolbar = (label: string, fn: () => unknown) => (
-    <button type="button" onClick={fn}>
+    <Button variant="outline" type="button" onClick={fn}>
       {label}
-    </button>
+    </Button>
   )
   return (
     <div
@@ -121,10 +125,14 @@ export function Editor({
     >
       <div className="sectionHead">
         <h2>{entry ? 'Edit entry' : 'New entry'}</h2>
-        <button onClick={done}>Close</button>
+        <Button variant="outline" onClick={done}>
+          Close
+        </Button>
       </div>
       {backup.data && !storage.current && (
-        <button onClick={restoreLocal}>Recover autosaved draft</button>
+        <Button variant="outline" onClick={restoreLocal}>
+          Recover autosaved draft
+        </Button>
       )}
       <Form
         key={revision ? JSON.stringify(revision) : 'original'}
@@ -209,7 +217,7 @@ export function Editor({
         </small>
         <label>
           Insert media
-          <select
+          <NativeSelect
             defaultValue=""
             onChange={(e) => {
               if (e.target.value)
@@ -230,11 +238,11 @@ export function Editor({
                 {m.title}
               </option>
             ))}
-          </select>
+          </NativeSelect>
         </label>
         <label>
           Import Markdown
-          <input
+          <Input
             type="file"
             accept=".md,.txt"
             onChange={async (e) => {
@@ -253,17 +261,17 @@ export function Editor({
         })}
         <label>
           Publication state
-          <select name="status" defaultValue={baseline?.status || 'draft'}>
+          <NativeSelect name="status" defaultValue={baseline?.status || 'draft'}>
             {['draft', 'review', 'scheduled', 'published', 'unlisted', 'archived', 'trashed'].map(
               (s) => (
                 <option key={s}>{s}</option>
               ),
             )}
-          </select>
+          </NativeSelect>
         </label>
         <label>
           Publication time
-          <input
+          <Input
             type="datetime-local"
             name="publishAt"
             defaultValue={
@@ -303,15 +311,11 @@ export function Editor({
           required={false}
         />
         <label>
-          <input type="checkbox" name="featured" defaultChecked={baseline?.featured} />
+          <Checkbox name="featured" defaultChecked={baseline?.featured} />
           Featured
         </label>
         <label>
-          <input
-            type="checkbox"
-            name="commentsEnabled"
-            defaultChecked={baseline?.commentsEnabled ?? true}
-          />
+          <Checkbox name="commentsEnabled" defaultChecked={baseline?.commentsEnabled ?? true} />
           Allow comments
         </label>
         <Attributes kind={kind} values={baseline?.fields || {}} />
@@ -334,7 +338,8 @@ export function Editor({
             </Form>
           )}
           {revisions.data?.map((r) => (
-            <button
+            <Button
+              variant="outline"
               key={r._id}
               onClick={() => {
                 setRevision(r.snapshot)
@@ -343,7 +348,7 @@ export function Editor({
               }}
             >
               Restore {new Date(r.createdAt).toLocaleString()}
-            </button>
+            </Button>
           ))}
         </>
       )}

@@ -1,3 +1,12 @@
+import {
+  SidebarGroup,
+  SidebarGroupLabel,
+  SidebarMenu,
+  SidebarMenuItem,
+  SidebarMenuButton,
+} from './studio/ui/sidebar'
+import { Button } from './studio/ui/button'
+import { Input } from './studio/ui/input'
 import { WorkspaceShell } from './studio/WorkspaceShell'
 import {
   LayoutDashboard,
@@ -14,7 +23,7 @@ import { Records } from './pages/Records'
 import { Inbox } from './pages/Inbox'
 import { UserDirectory } from './pages/UserDirectory'
 import { useEffect, useState, lazy } from 'react'
-import { NavLink, Routes, Route } from 'react-router-dom'
+import { NavLink, Routes, Route, useLocation } from 'react-router-dom'
 import { loginLink } from '@shefin/auth-client'
 import { Loading, Feedback, Title, useData, NotFound } from '@shefin/ui'
 import type { Identity } from '@shefin/types'
@@ -58,6 +67,7 @@ const groupIcons = {
 }
 function WorkspaceLinks() {
   const [filter, setFilter] = useState('')
+  const { pathname } = useLocation()
   const query = filter.trim().toLowerCase()
   const matches = Object.entries(navigation)
     .map(([group, items]): [string, string[]] => [
@@ -71,8 +81,8 @@ function WorkspaceLinks() {
     <>
       <div className="railSearchBox">
         <Search size={16} aria-hidden="true" />
-        <input
-          className="rail-search"
+        <Input
+          className="pl-8"
           type="search"
           aria-label="Find a workspace page"
           placeholder="Find a page…"
@@ -81,24 +91,35 @@ function WorkspaceLinks() {
         />
       </div>
       {'overview'.includes(query) && (
-        <NavLink to="/" end>
-          <LayoutDashboard size={16} aria-hidden="true" /> Overview
-        </NavLink>
+        <SidebarMenuButton asChild isActive={pathname === '/'}>
+          <NavLink to="/" end>
+            <LayoutDashboard size={16} aria-hidden="true" /> Overview
+          </NavLink>
+        </SidebarMenuButton>
       )}
       {matches.map(([label, items]) => {
         const Icon = groupIcons[label as keyof typeof groupIcons]
         return (
-          <nav className="sidebarGroup" aria-label={label} key={label}>
-            <h2>
-              <Icon size={15} aria-hidden="true" />
-              {label}
-            </h2>
-            {items.map((k) => (
-              <NavLink key={k} to={kinds.includes(k) ? '/content/' + k : '/' + k}>
-                {k.replaceAll('-', ' ')}
-              </NavLink>
-            ))}
-          </nav>
+          <SidebarGroup key={label}>
+            <nav aria-label={label} className="flex flex-col items-stretch gap-0">
+              <SidebarGroupLabel>
+                <Icon aria-hidden="true" />
+                {label}
+              </SidebarGroupLabel>
+              <SidebarMenu>
+                {items.map((k) => {
+                  const to = kinds.includes(k) ? '/content/' + k : '/' + k
+                  return (
+                    <SidebarMenuItem key={k}>
+                      <SidebarMenuButton asChild isActive={pathname === to}>
+                        <NavLink to={to}>{k.replaceAll('-', ' ')}</NavLink>
+                      </SidebarMenuButton>
+                    </SidebarMenuItem>
+                  )
+                })}
+              </SidebarMenu>
+            </nav>
+          </SidebarGroup>
         )
       })}
       {!matches.length && !'overview'.includes(query) && <p role="status">No matching pages.</p>}
@@ -117,9 +138,9 @@ export default function App() {
         <Title kicker="Administration" title="Administrator sign-in">
           Use your privileged account and authenticator to access the dashboard.
         </Title>
-        <a className="button" href={loginLink()}>
-          Sign in securely
-        </a>
+        <Button asChild>
+          <a href={loginLink()}>Sign in securely</a>
+        </Button>
         {me.error && (me.error as { status?: number }).status !== 401 && (
           <Feedback error={me.error} />
         )}

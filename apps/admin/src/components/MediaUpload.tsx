@@ -1,3 +1,6 @@
+import { Button } from '../studio/ui/button'
+import { NativeSelect } from '../studio/ui/native-select'
+import { Input } from '../studio/ui/input'
 import { useEffect, useRef, useState } from 'react'
 import { apiBase } from '@shefin/api-client'
 
@@ -118,7 +121,7 @@ export function MediaUpload({ folders, onFinish }: { folders: string[]; onFinish
     >
       <label>
         Files
-        <input
+        <Input
           type="file"
           accept="image/jpeg,image/png,image/webp,application/pdf"
           multiple
@@ -131,15 +134,15 @@ export function MediaUpload({ folders, onFinish }: { folders: string[]; onFinish
       </label>
       <label>
         Destination
-        <select name="folder" disabled={busy}>
+        <NativeSelect name="folder" disabled={busy}>
           {folders.map((f) => (
             <option key={f}>{f}</option>
           ))}
-        </select>
+        </NativeSelect>
       </label>
       <label>
         Image description
-        <input name="alt" maxLength={300} disabled={busy} />
+        <Input name="alt" maxLength={300} disabled={busy} />
       </label>
       {items.length > 0 && (
         <ul aria-label="Upload queue">
@@ -159,9 +162,9 @@ export function MediaUpload({ folders, onFinish }: { folders: string[]; onFinish
           ))}
         </ul>
       )}
-      <button className="button" disabled={busy || !pending.length}>
+      <Button disabled={busy || !pending.length}>
         {busy ? 'Uploading…' : retry ? 'Retry rejected files' : 'Upload files'}
-      </button>
+      </Button>
       {items.length > 0 && (
         <span role="status">
           {items.filter((i) => i.status === 'Saved').length} of {items.length} files saved.

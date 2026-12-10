@@ -1,3 +1,6 @@
+import { Checkbox } from '../studio/ui/checkbox'
+import { NativeSelect } from '../studio/ui/native-select'
+import { Card, CardContent } from '../studio/ui/card'
 import { api } from '@shefin/api-client'
 import { Loading, Form, Field, Feedback, Empty, useData } from '@shefin/ui'
 type Row = Record<string, string | boolean | number>
@@ -40,15 +43,15 @@ export function Records({ name }: { name: string }) {
             required={false}
           />
           <label>
-            <input type="checkbox" name="maintenance" />
+            <Checkbox name="maintenance" />
             Maintenance
           </label>
           <label>
-            <input type="checkbox" name="visible" defaultChecked />
+            <Checkbox name="visible" defaultChecked />
             Visible in account directory
           </label>
           <label>
-            <input type="checkbox" name="enabled" defaultChecked />
+            <Checkbox name="enabled" defaultChecked />
             Enabled
           </label>
         </Form>
@@ -59,31 +62,37 @@ export function Records({ name }: { name: string }) {
         <Feedback error={q.error} />
       ) : q.data.length ? (
         q.data.map((r) => (
-          <div className="panel" key={String(r._id)}>
-            {Object.entries(r)
-              .filter(([k]) => !['_id', '__v'].includes(k))
-              .map(([k, v]) => (
-                <p key={k}>
-                  <b>{k} </b>
-                  {String(v)}
-                </p>
-              ))}
-            {(name === 'comments' || name === 'guestbook') && (
-              <Form
-                after={q.refetch}
-                submit={(d) => api('/admin/' + name + '/' + r._id, 'PATCH', Object.fromEntries(d))}
-              >
-                <label>
-                  Moderation
-                  <select name="status" defaultValue={String(r.status)}>
-                    <option>pending</option>
-                    <option>approved</option>
-                    <option>removed</option>
-                  </select>
-                </label>
-              </Form>
-            )}
-          </div>
+          <Card key={String(r._id)}>
+            <CardContent>
+              <div>
+                {Object.entries(r)
+                  .filter(([k]) => !['_id', '__v'].includes(k))
+                  .map(([k, v]) => (
+                    <p key={k}>
+                      <b>{k} </b>
+                      {String(v)}
+                    </p>
+                  ))}
+                {(name === 'comments' || name === 'guestbook') && (
+                  <Form
+                    after={q.refetch}
+                    submit={(d) =>
+                      api('/admin/' + name + '/' + r._id, 'PATCH', Object.fromEntries(d))
+                    }
+                  >
+                    <label>
+                      Moderation
+                      <NativeSelect name="status" defaultValue={String(r.status)}>
+                        <option>pending</option>
+                        <option>approved</option>
+                        <option>removed</option>
+                      </NativeSelect>
+                    </label>
+                  </Form>
+                )}
+              </div>
+            </CardContent>
+          </Card>
         ))
       ) : (
         <Empty>No records yet.</Empty>

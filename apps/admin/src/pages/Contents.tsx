@@ -1,3 +1,7 @@
+import { Checkbox } from '../studio/ui/checkbox'
+import { NativeSelect } from '../studio/ui/native-select'
+import { Input } from '../studio/ui/input'
+import { Button } from '../studio/ui/button'
 import { useState, lazy, Suspense } from 'react'
 import { useParams, useSearchParams } from 'react-router-dom'
 import { api } from '@shefin/api-client'
@@ -37,13 +41,11 @@ function Entries({ kind }: { kind: string }) {
     <>
       <div className="sectionHead">
         <h2>{kind}</h2>
-        <button className="button" onClick={() => setEdit('new')}>
-          Create entry
-        </button>
+        <Button onClick={() => setEdit('new')}>Create entry</Button>
       </div>
       <label>
         Search entries
-        <input
+        <Input
           type="search"
           value={search}
           onChange={(e) => {
@@ -58,15 +60,13 @@ function Entries({ kind }: { kind: string }) {
         q.data.map((e) => (
           <div className="listitem" key={e._id}>
             <label>
-              <input
+              <Checkbox
                 aria-label={'Select ' + e.title}
-                type="checkbox"
+
                 checked={selected.includes(e._id)}
-                onChange={(ev) =>
+                onCheckedChange={(checked) =>
                   select(
-                    ev.target.checked
-                      ? [...selected, e._id]
-                      : selected.filter((id) => id !== e._id),
+                    checked === true ? [...selected, e._id] : selected.filter((id) => id !== e._id),
                   )
                 }
               />
@@ -77,15 +77,18 @@ function Entries({ kind }: { kind: string }) {
               {e.title}
             </div>
             <div className="row">
-              <button onClick={() => setEdit(e)}>Edit</button>
-              <button
+              <Button variant="outline" onClick={() => setEdit(e)}>
+                Edit
+              </Button>
+              <Button
+                variant="outline"
                 onClick={() => {
                   setCopy({ ...e, title: e.title + ' (copy)', slug: '', status: 'draft' })
                   setEdit('new')
                 }}
               >
                 Duplicate
-              </button>
+              </Button>
               {e.status === 'trashed' && (
                 <Form
                   label="Delete permanently"
@@ -122,21 +125,25 @@ function Entries({ kind }: { kind: string }) {
         >
           <label>
             Bulk status
-            <select name="status">
+            <NativeSelect name="status">
               {['draft', 'review', 'published', 'archived', 'trashed'].map((s) => (
                 <option key={s}>{s}</option>
               ))}
-            </select>
+            </NativeSelect>
           </label>
         </Form>
       )}
       <div className="actions">
-        <button disabled={page <= 1} onClick={() => paginate(page - 1)}>
+        <Button variant="outline" disabled={page <= 1} onClick={() => paginate(page - 1)}>
           Previous
-        </button>
-        <button disabled={q.data?.length !== 30} onClick={() => paginate(page + 1)}>
+        </Button>
+        <Button
+          variant="outline"
+          disabled={q.data?.length !== 30}
+          onClick={() => paginate(page + 1)}
+        >
           Next
-        </button>
+        </Button>
       </div>
     </>
   )

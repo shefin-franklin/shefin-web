@@ -1,3 +1,7 @@
+import { Card, CardContent } from '../studio/ui/card'
+import { Button } from '../studio/ui/button'
+import { NativeSelect } from '../studio/ui/native-select'
+import { Input } from '../studio/ui/input'
 import { useSearchParams } from 'react-router-dom'
 import { api } from '@shefin/api-client'
 import type { Inquiry } from '@shefin/types'
@@ -31,23 +35,24 @@ export function Inbox() {
       >
         <label>
           Search inquiries
-          <input type="search" name="q" defaultValue={params.get('q') || ''} maxLength={120} />
+          <Input type="search" name="q" defaultValue={params.get('q') || ''} maxLength={120} />
         </label>
         <label>
           Filter by status
-          <select name="status" defaultValue={params.get('status') || ''}>
+          <NativeSelect name="status" defaultValue={params.get('status') || ''}>
             <option value="">All statuses</option>
             {statuses.map((s) => (
               <option key={s}>{s}</option>
             ))}
-          </select>
+          </NativeSelect>
         </label>
         <label>
           Inquiry category
-          <input name="category" maxLength={60} defaultValue={params.get('category') || ''} />
+          <Input name="category" maxLength={60} defaultValue={params.get('category') || ''} />
         </label>
-        <button>Apply filters</button>
-        <button
+        <Button variant="outline">Apply filters</Button>
+        <Button
+          variant="outline"
           type="button"
           onClick={(e) => {
             e.currentTarget.form?.reset()
@@ -55,80 +60,86 @@ export function Inbox() {
           }}
         >
           Clear filters
-        </button>
+        </Button>
       </form>
-      <button type="button" onClick={() => inbox.refetch()}>
+      <Button variant="outline" type="button" onClick={() => inbox.refetch()}>
         Refresh inbox
-      </button>
+      </Button>
       {inbox.isPending ? (
         <p role="status">Loading inquiries…</p>
       ) : inbox.error ? (
         <Feedback error={inbox.error} retry={inbox.refetch} />
       ) : inbox.data.items.length ? (
         inbox.data.items.map((m) => (
-          <details key={m._id} className="panel">
-            <summary>
-              {m.subject} · {m.status}
-            </summary>
-            <p>
-              {m.name} · {m.email}
-            </p>
-            <p>
-              {m.category} · {new Date(m.createdAt).toLocaleString()}
-            </p>
-            <p style={{ whiteSpace: 'pre-wrap' }}>{m.message}</p>
-            <Form
-              key={m.__v}
-              after={inbox.refetch}
-              submit={async (d) => {
-                const notes = String(d.get('notes') || ''),
-                  status = String(d.get('status'))
-                const changes = {
-                  ...(notes !== (m.notes || '') ? { notes } : {}),
-                  ...(status !== m.status ? { status } : {}),
-                }
-                if (!Object.keys(changes).length) return 'No changes to save.'
-                await api('/admin/inbox/' + m._id, 'PATCH', changes, {
-                  'If-Match': String(m.__v ?? 0),
-                })
-                return 'Inquiry updated.'
-              }}
-            >
-              <label>
-                Status
-                <select name="status" defaultValue={m.status}>
-                  {statuses.map((s) => (
-                    <option key={s}>{s}</option>
-                  ))}
-                </select>
-              </label>
-              <Field
-                name="notes"
-                label="Internal notes"
-                type="textarea"
-                value={m.notes || ''}
-                required={false}
-              />
-            </Form>
-            <Form
-              label="Send reply"
-              submit={(d) => api('/admin/inbox/' + m._id + '/reply', 'POST', Object.fromEntries(d))}
-            >
-              <Field name="message" label="Reply" type="textarea" />
-            </Form>
-          </details>
+          <Card key={m._id}>
+            <CardContent>
+              <details>
+                <summary>
+                  {m.subject} · {m.status}
+                </summary>
+                <p>
+                  {m.name} · {m.email}
+                </p>
+                <p>
+                  {m.category} · {new Date(m.createdAt).toLocaleString()}
+                </p>
+                <p style={{ whiteSpace: 'pre-wrap' }}>{m.message}</p>
+                <Form
+                  key={m.__v}
+                  after={inbox.refetch}
+                  submit={async (d) => {
+                    const notes = String(d.get('notes') || ''),
+                      status = String(d.get('status'))
+                    const changes = {
+                      ...(notes !== (m.notes || '') ? { notes } : {}),
+                      ...(status !== m.status ? { status } : {}),
+                    }
+                    if (!Object.keys(changes).length) return 'No changes to save.'
+                    await api('/admin/inbox/' + m._id, 'PATCH', changes, {
+                      'If-Match': String(m.__v ?? 0),
+                    })
+                    return 'Inquiry updated.'
+                  }}
+                >
+                  <label>
+                    Status
+                    <NativeSelect name="status" defaultValue={m.status}>
+                      {statuses.map((s) => (
+                        <option key={s}>{s}</option>
+                      ))}
+                    </NativeSelect>
+                  </label>
+                  <Field
+                    name="notes"
+                    label="Internal notes"
+                    type="textarea"
+                    value={m.notes || ''}
+                    required={false}
+                  />
+                </Form>
+                <Form
+                  label="Send reply"
+                  submit={(d) =>
+                    api('/admin/inbox/' + m._id + '/reply', 'POST', Object.fromEntries(d))
+                  }
+                >
+                  <Field name="message" label="Reply" type="textarea" />
+                </Form>
+              </details>
+            </CardContent>
+          </Card>
         ))
       ) : (
         <Empty>{params.size ? 'No matching inquiries.' : 'Your inbox is empty.'}</Empty>
       )}
       <div className="actions">
-        <button disabled={page === 1} onClick={() => go(page - 1)}>
+        <Button variant="outline" disabled={page === 1} onClick={() => go(page - 1)}>
           Previous
-        </button>
+        </Button>
         <span aria-live="polite">Page {page}</span>
-        <button disabled={!inbox.data?.more} onClick={() => go(page + 1)}>
+        <Button variant="outline" disabled={!inbox.data?.more} onClick={() => go(page + 1)}>
           Next
-        </button>
+        </Button>
       </div>
     </section>
   )

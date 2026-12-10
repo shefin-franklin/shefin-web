@@ -1,3 +1,4 @@
+import { NativeSelect } from '../studio/ui/native-select'
 import { UserDirectory } from './UserDirectory'
 import { useState } from 'react'
 import {
@@ -22,7 +23,7 @@ export function Analytics() {
       <h2>Traffic</h2>
       <label>
         Metric
-        <select value={dimension} onChange={(e) => setDimension(e.target.value)}>
+        <NativeSelect value={dimension} onChange={(e) => setDimension(e.target.value)}>
           {[
             ['views', 'Daily views'],
             ['source', 'Referring sources'],
@@ -35,15 +36,15 @@ export function Analytics() {
               {v}
             </option>
           ))}
-        </select>
+        </NativeSelect>
       </label>
       <label>
         Date range
-        <select value={days} onChange={(e) => set(e.target.value)}>
+        <NativeSelect value={days} onChange={(e) => set(e.target.value)}>
           <option value="7">Last 7 days</option>
           <option value="30">Last 30 days</option>
           <option value="90">Last 90 days</option>
-        </select>
+        </NativeSelect>
       </label>
       {q.error ? (
         <Feedback error={q.error} />
@@ -55,7 +56,7 @@ export function Analytics() {
               <XAxis dataKey="_id" />
               <YAxis allowDecimals={false} />
               <Tooltip />
-              <Line dataKey="views" stroke="#2563eb" />
+              <Line dataKey="views" stroke="var(--chart-2)" />
             </LineChart>
           </ResponsiveContainer>
           <details>
@@ -172,11 +173,11 @@ export function System() {
       >
         <label>
           Export data
-          <select name="kind">
+          <NativeSelect name="kind">
             <option>content</option>
             <option>subscribers</option>
             <option>inbox</option>
-          </select>
+          </NativeSelect>
         </label>
       </Form>
     </div>
@@ -230,11 +231,11 @@ export function Templates() {
       >
         <label>
           Message
-          <select name="template">
+          <NativeSelect name="template">
             {['welcome', 'login', 'password', 'publication'].map((t) => (
               <option key={t}>{t}</option>
             ))}
-          </select>
+          </NativeSelect>
         </label>
         <Field name="subject" label="Subject" />
         <Field name="intro" label="Introductory text" required={false} />

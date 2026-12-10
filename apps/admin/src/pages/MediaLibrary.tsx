@@ -1,3 +1,6 @@
+import { Button } from '../studio/ui/button'
+import { NativeSelect } from '../studio/ui/native-select'
+import { Input } from '../studio/ui/input'
 import { MediaReplacement } from '../components/MediaReplacement'
 import { MediaUpload } from '../components/MediaUpload'
 import { useState } from 'react'
@@ -35,16 +38,16 @@ export default function MediaLibrary() {
       <div className="row">
         <label>
           Search media
-          <input type="search" value={search} onChange={(e) => setSearch(e.target.value)} />
+          <Input type="search" value={search} onChange={(e) => setSearch(e.target.value)} />
         </label>
         <label>
           Folder
-          <select value={folder} onChange={(e) => setFolder(e.target.value)}>
+          <NativeSelect value={folder} onChange={(e) => setFolder(e.target.value)}>
             <option value="">All folders</option>
             {folders.map((f) => (
               <option key={f}>{f}</option>
             ))}
-          </select>
+          </NativeSelect>
         </label>
       </div>
       {q.error ? (
@@ -62,7 +65,8 @@ export default function MediaLibrary() {
               <p>
                 {a.folder} · {Math.ceil(a.bytes / 1024)} KB
               </p>
-              <button
+              <Button
+                variant="outline"
                 onClick={() =>
                   navigator.clipboard
                     .writeText(a.url)
@@ -71,7 +75,7 @@ export default function MediaLibrary() {
                 }
               >
                 Copy URL
-              </button>
+              </Button>
               <details>
                 <summary>Edit asset</summary>
                 <Form

@@ -1,3 +1,5 @@
+import { NativeSelect } from '../studio/ui/native-select'
+import { Card, CardContent } from '../studio/ui/card'
 import {
   BarChart,
   Bar,
@@ -50,80 +52,91 @@ export function ContentCharts({
   })
   return (
     <div className="cms-chart-grid">
-      <section className="panel">
-        <div className="cms-card-head">
-          <h3>Content performance</h3>
-          <select
-            aria-label="Traffic date range"
-            value={days}
-            onChange={(e) => setDays(Number(e.target.value))}
-          >
-            {[7, 30, 90].map((n) => (
-              <option key={n} value={n}>
-                Last {n} days
-              </option>
-            ))}
-          </select>
-        </div>
-        {traffic.error ? (
-          <Feedback error={traffic.error} />
-        ) : traffic.isPending ? (
-          <Loading />
-        ) : !traffic.data?.length ? (
-          <Empty>No page views in this period.</Empty>
-        ) : (
-          <>
-            <p className="cms-chart-key">
-              Page views · {views.reduce((sum, row) => sum + row.views, 0).toLocaleString()}
-            </p>
-            <ResponsiveContainer width="100%" height={210}>
-              <LineChart data={views}>
-                <CartesianGrid stroke="var(--line)" vertical={false} />
-                <XAxis dataKey="date" minTickGap={24} />
-                <YAxis allowDecimals={false} width={36} />
-                <Tooltip />
-                <Line
-                  name="Page views"
-                  type="monotone"
-                  dataKey="views"
-                  stroke={colors[0]}
-                  strokeWidth={2.5}
-                  dot={false}
-                />
-              </LineChart>
-            </ResponsiveContainer>
-          </>
-        )}
-      </section>
-      <section className="panel">
-        <h3>Content by category</h3>
-        {posts.error ? (
-          <Feedback error={posts.error} />
-        ) : posts.isPending ? (
-          <Loading />
-        ) : !categories.length ? (
-          <Empty>No articles to categorize.</Empty>
-        ) : (
-          <>
-            <p className="cms-chart-key">
-              Across the {posts.data.length} most recently updated articles
-            </p>
-            <ResponsiveContainer width="100%" height={210}>
-              <BarChart data={categories.slice(0, 6)}>
-                <CartesianGrid stroke="var(--line)" vertical={false} />
-                <XAxis dataKey="category" tickFormatter={(value) => String(value).slice(0, 12)} />
-                <YAxis allowDecimals={false} width={32} />
-                <Tooltip />
-                <Bar name="Articles" dataKey="articles" radius={[5, 5, 0, 0]}>
-                  {categories.slice(0, 6).map((row, i) => (
-                    <Cell key={row.category} fill={colors[i]} />
-                  ))}
-                </Bar>
-              </BarChart>
-            </ResponsiveContainer>
-          </>
-        )}
-      </section>
+      <Card>
+        <CardContent>
+          <section>
+            <div className="cms-card-head">
+              <h3>Content performance</h3>
+              <NativeSelect
+                aria-label="Traffic date range"
+                value={days}
+                onChange={(e) => setDays(Number(e.target.value))}
+              >
+                {[7, 30, 90].map((n) => (
+                  <option key={n} value={n}>
+                    Last {n} days
+                  </option>
+                ))}
+              </NativeSelect>
+            </div>
+            {traffic.error ? (
+              <Feedback error={traffic.error} />
+            ) : traffic.isPending ? (
+              <Loading />
+            ) : !traffic.data?.length ? (
+              <Empty>No page views in this period.</Empty>
+            ) : (
+              <>
+                <p className="cms-chart-key">
+                  Page views · {views.reduce((sum, row) => sum + row.views, 0).toLocaleString()}
+                </p>
+                <ResponsiveContainer width="100%" height={210}>
+                  <LineChart data={views}>
+                    <CartesianGrid stroke="var(--line)" vertical={false} />
+                    <XAxis dataKey="date" minTickGap={24} />
+                    <YAxis allowDecimals={false} width={36} />
+                    <Tooltip />
+                    <Line
+                      name="Page views"
+                      type="monotone"
+                      dataKey="views"
+                      stroke={colors[0]}
+                      strokeWidth={2.5}
+                      dot={false}
+                    />
+                  </LineChart>
+                </ResponsiveContainer>
+              </>
+            )}
+          </section>
+        </CardContent>
+      </Card>
+      <Card>
+        <CardContent>
+          <section>
+            <h3>Content by category</h3>
+            {posts.error ? (
+              <Feedback error={posts.error} />
+            ) : posts.isPending ? (
+              <Loading />
+            ) : !categories.length ? (
+              <Empty>No articles to categorize.</Empty>
+            ) : (
+              <>
+                <p className="cms-chart-key">
+                  Across the {posts.data.length} most recently updated articles
+                </p>
+                <ResponsiveContainer width="100%" height={210}>
+                  <BarChart data={categories.slice(0, 6)}>
+                    <CartesianGrid stroke="var(--line)" vertical={false} />
+                    <XAxis
+                      dataKey="category"
+                      tickFormatter={(value) => String(value).slice(0, 12)}
+                    />
+                    <YAxis allowDecimals={false} width={32} />
+                    <Tooltip />
+                    <Bar name="Articles" dataKey="articles" radius={[5, 5, 0, 0]}>
+                      {categories.slice(0, 6).map((row, i) => (
+                        <Cell key={row.category} fill={colors[i]} />
+                      ))}
+                    </Bar>
+                  </BarChart>
+                </ResponsiveContainer>
+              </>
+            )}
+          </section>
+        </CardContent>
+      </Card>
     </div>
   )
 }

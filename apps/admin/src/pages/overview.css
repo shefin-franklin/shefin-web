@@ -3,24 +3,12 @@
   gap: 1.25rem;
   min-width: 0;
 }
-.cms-metrics,
 .cms-columns {
   display: grid;
   gap: 1rem;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
-}
-.cms-columns {
+
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
   align-items: start;
-}
-.cms-metric {
-  display: grid;
-  gap: 0.5rem;
-  text-decoration: none;
-}
-.cms-metric strong {
-  font-size: clamp(1.6rem, 3vw, 2.5rem);
-  line-height: 1;
 }
 .cms-bar {
   display: grid;
@@ -74,12 +62,7 @@
   display: block;
   overflow-wrap: anywhere;
 }
-.cms-post span {
-  background: var(--soft);
-  border-radius: 1rem;
-  padding: 0.2rem 0.6rem;
-  font-size: 0.75rem;
-}
+
 .cms-chart-grid .recharts-text {
   fill: var(--muted);
   font-size: 0.7rem;

@@ -11,7 +11,12 @@ import { origins, api } from '@shefin/api-client'
 import type { Site, Entry } from '@shefin/types'
 import '@fontsource-variable/inter'
 import '@fontsource/jetbrains-mono/400.css'
-import './style.css'
+import { createContext, useContext, type ElementType, type ComponentProps } from 'react'
+export const FormControls = createContext<{
+  Submit: ElementType<ComponentProps<'button'>>
+  Input: ElementType<ComponentProps<'input'>>
+  Textarea: ElementType<ComponentProps<'textarea'>>
+}>({ Submit: Button, Input: 'input', Textarea: 'textarea' })
 const client = new QueryClient({ defaultOptions: { queries: { retry: 0, staleTime: 30000 } } })
 class Boundary extends Component<{ children: ReactNode }, { failed: boolean }> {
   state = { failed: false }
@@ -273,6 +278,7 @@ export function Form({
   submit: (data: FormData) => Promise<unknown>
   after?: () => void
 }) {
+  const { Submit } = useContext(FormControls)
   const [busy, setBusy] = useState(false),
     [message, setMessage] = useState('')
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
@@ -294,10 +300,10 @@ export function Form({
   return (
     <form className="form" onSubmit={onSubmit}>
       {children}
-      <Button disabled={busy}>
+      <Submit disabled={busy}>
         {busy ? 'Working…' : label}
         <ArrowRight size={15} />
-      </Button>
+      </Submit>
       <span role="status">{message}</span>
     </form>
   )
@@ -315,13 +321,14 @@ export function Field({
   value?: string
   required?: boolean
 }) {
+  const { Input, Textarea } = useContext(FormControls)
   return (
     <label>
       {label || name}
       {type === 'textarea' ? (
-        <textarea name={name} defaultValue={value} required={required} />
+        <Textarea name={name} defaultValue={value} required={required} />
       ) : (
-        <input type={type} name={name} defaultValue={value} required={required} />
+        <Input type={type} name={name} defaultValue={value} required={required} />
       )}
     </label>
   )
