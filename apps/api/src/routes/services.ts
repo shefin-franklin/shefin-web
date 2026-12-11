@@ -1,8 +1,9 @@
 import { getOverview } from '../controllers/overview.js'
 import { enqueue } from '../services/jobs.js'
+import { hashPassword } from '../utils/password.js'
 import { Router } from 'express'
 import { z } from 'zod'
-import { contact, email } from '../../../../packages/validation/src/index.js'
+import { contact, email, password } from '../../../../packages/validation/src/index.js'
 import {
   Inbox,
   Subscriber,
@@ -196,27 +197,93 @@ services.get(['/admin/users', '/admin/users/directory'], async (req, res) => {
   ])
   ok(res, directory ? { items: rows.slice(0, size), more: rows.length > size, total } : rows)
 })
+const accountUpdate = z
+  .strictObject({
+    name: z.string().trim().min(1).max(100).optional(),
+    email: email.optional(),
+    password: password.optional(),
+    verified: z.boolean().optional(),
+    suspended: z.boolean().optional(),
+  })
+  .refine((updates) => Object.keys(updates).length > 0, 'Provide an account update.')
+
 services.patch('/admin/users/:id', async (req, res) => {
-  if (Date.now() - res.locals.session.reauth.getTime() > 300000)
+  const { actor, session: adminSession } = res.locals
+  if (!adminSession.reauth || Date.now() - adminSession.reauth.getTime() > 300000)
     fail(403, 'Sign in again to manage accounts.')
-  const changed = await User.findOneAndUpdate(
-    { _id: req.params.id, role: 'user' },
-    { $set: { suspended: z.boolean().parse(req.body.suspended) }, $inc: { authVersion: 1 } },
+  const id = z
+    .string()
+    .regex(/^[a-f0-9]{24}$/i)
+    .parse(req.params.id)
+  const { password: replacement, ...updates } = accountUpdate.parse(req.body)
+  if (
+    actor.role !== 'admin' &&
+    (replacement !== undefined || updates.email !== undefined || updates.verified !== undefined)
   )
-  if (!changed) fail(403, 'Only ordinary accounts can be suspended.')
-  await Session.deleteMany({ user: changed._id })
-  await record(res.locals.actor._id, 'account.status', changed.id)
+    fail(403, 'Only administrators can change account credentials or verification.')
+  const nextPassword = replacement === undefined ? undefined : await hashPassword(replacement)
+
+  await db.connection.transaction(async (session) => {
+    const user = await User.findOne({ _id: id, role: 'user' }).session(session)
+    if (!user) fail(403, 'Only ordinary accounts can be edited here.')
+    const emailChanged = updates.email !== undefined && user.email !== updates.email
+    const verified = updates.verified ?? (emailChanged ? false : user.verified)
+    const revoke =
+      emailChanged ||
+      nextPassword !== undefined ||
+      user.verified !== verified ||
+      (updates.suspended !== undefined && user.suspended !== updates.suspended)
+
+    user.set({ ...updates, verified })
+    if (emailChanged) user.pendingEmail = undefined
+    if (nextPassword !== undefined) user.password = nextPassword
+    if (!user.isModified()) return
+    if (revoke) user.authVersion = (user.authVersion || 0) + 1
+
+    await user.save({ session })
+    if (revoke) await Session.deleteMany({ user: user._id }).session(session)
+    const action =
+      Object.keys(updates).length === 1 &&
+      updates.suspended !== undefined &&
+      nextPassword === undefined
+        ? 'account.status'
+        : 'account.edit'
+    await Audit.create([{ user: actor._id, action, target: user.id }], { session })
+  })
   ok(res)
 })
 services.get('/admin/subscribers', async (_req, res) =>
   ok(res, await Subscriber.find().select('email active createdAt').limit(200)),
 )
-services.get('/admin/audit', async (_req, res) =>
-  ok(res, await Audit.find().sort({ createdAt: -1 }).limit(100)),
-)
-services.get('/admin/email-logs', async (_req, res) =>
-  ok(res, await MailLog.find().sort({ createdAt: -1 }).limit(100)),
-)
+const activityPage = z.coerce.number().int().min(1).max(1000).optional()
+const activitySearch = z.string().trim().max(80).optional()
+const literalSearch = (value: string) =>
+  new RegExp(value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i')
+const activityLimit = 25
+
+services.get('/admin/audit', async (req, res) => {
+  const { page, q } = z.object({ page: activityPage, q: activitySearch }).parse(req.query)
+  const query = Audit.find(q ? { action: literalSearch(q) } : {}).sort({ createdAt: -1, _id: -1 })
+  if (page === undefined) return ok(res, await query.limit(100))
+  const rows = await query.skip((page - 1) * activityLimit).limit(activityLimit + 1)
+  ok(res, { items: rows.slice(0, activityLimit), more: rows.length > activityLimit })
+})
+services.get('/admin/email-logs', async (req, res) => {
+  const { page, q, status } = z
+    .object({
+      page: activityPage,
+      q: activitySearch,
+      status: z.enum(['accepted', 'failed', 'unknown']).optional(),
+    })
+    .parse(req.query)
+  const query = MailLog.find({
+    ...(q && { kind: literalSearch(q) }),
+    ...(status && { status }),
+  }).sort({ createdAt: -1, _id: -1 })
+  if (page === undefined) return ok(res, await query.limit(100))
+  const rows = await query.skip((page - 1) * activityLimit).limit(activityLimit + 1)
+  ok(res, { items: rows.slice(0, activityLimit), more: rows.length > activityLimit })
+})
 services.get('/admin/apps', async (_req, res) => ok(res, await Application.find().limit(100)))
 services.put('/admin/apps/:slug', async (req, res) => {
   if (Date.now() - res.locals.session.reauth.getTime() > 300000)

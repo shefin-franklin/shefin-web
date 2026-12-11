@@ -1,3 +1,5 @@
+import { Button } from '../../studio/ui/button'
+import { Badge } from '../../studio/ui/badge'
 import { StudioLoading } from '../../studio/StudioLoading'
 import { NativeSelect } from '../../studio/ui/native-select'
 import { api, apiBase } from '@shefin/api-client'
@@ -9,7 +11,20 @@ export function System() {
     settings = useData<Record<string, unknown>>('/settings/public')
   return (
     <div className="stack">
-      <h2>Service diagnostics</h2>
+      <div className="studio-operation-row">
+        <h2>Service diagnostics</h2>
+        <Button
+          type="button"
+          variant="outline"
+          disabled={q.isFetching || settings.isFetching}
+          onClick={() => {
+            void q.refetch()
+            void settings.refetch()
+          }}
+        >
+          Refresh system status
+        </Button>
+      </div>
       {q.isPending && <StudioLoading label="Loading diagnostics…" />}
       {q.error && <Feedback error={q.error} retry={q.refetch} />}
       {q.data && (
@@ -17,7 +32,9 @@ export function System() {
           {Object.entries(q.data).map(([k, v]) => (
             <div key={k} className="listitem">
               {k}
-              <b>{v ? 'Ready' : 'Configuration needed'}</b>
+              <Badge variant={v ? 'secondary' : 'outline'}>
+                {v ? 'Ready' : 'Configuration needed'}
+              </Badge>
             </div>
           ))}
         </div>
@@ -27,13 +44,31 @@ export function System() {
       {settings.error && <Feedback error={settings.error} retry={settings.refetch} />}
       {settings.data &&
         ['maintenance', 'optionalPages', 'navigation', 'appearance'].map((k) => (
-          <details key={k}>
-            <summary>{k}</summary>
-            <Form
-              after={settings.refetch}
-              submit={(d) =>
-                api('/admin/settings/' + k, 'PUT', { value: JSON.parse(String(d.get('value'))) })
+          <details className="panel" key={k}>
+            <summary>
+              {
+                {
+                  maintenance: 'Maintenance',
+                  optionalPages: 'Optional pages',
+                  navigation: 'Navigation',
+                  appearance: 'Appearance',
+                }[k]
               }
+            </summary>
+            <Form
+              key={JSON.stringify(settings.data?.[k] ?? {})}
+              after={settings.refetch}
+              submit={(d) => {
+                let value: unknown
+                try {
+                  value = JSON.parse(String(d.get('value')))
+                } catch {
+                  throw Error('Enter valid JSON before saving.')
+                }
+                if (!value || typeof value !== 'object' || Array.isArray(value))
+                  throw Error('Settings must be a JSON object.')
+                return api('/admin/settings/' + k, 'PUT', { value })
+              }}
             >
               <Field
                 name="value"

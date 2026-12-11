@@ -1,10 +1,8 @@
 @layer theme, base, site, components, utilities;
 @import 'tailwindcss';
 @import '@shefin/ui/style.css' layer(site);
+@import '@shefin/ui/studio-theme.css';
 @import 'tw-animate-css';
-@import './studio/presets/tangerine.css';
-@import './studio/presets/soft-pop.css';
-@import './studio/presets/brutalist.css';
 @custom-variant dark (&:is(.dark *));
 @theme inline {
   --radius-sm: calc(var(--radius) - 4px);
@@ -48,94 +46,6 @@
   --font-heading: var(--font-sans);
 }
 
-/* Default theme styles (used when no data-theme-preset is set or when 'default' is selected).
-These serve as the fallback; there is no separate default.css file. */
-:root.admin-console {
-  --radius: 0.625rem;
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --studio-muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
-
-  /* fonts */
-  --font-sans: 'Geist Variable', system-ui;
-  --font-mono: 'Geist Mono Variable', monospace;
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-}
-
-:root.admin-console.dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --studio-muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
-}
-
-:root.admin-console {
-  --bg: var(--background);
-  --ink: var(--foreground);
-  --paper: var(--card);
-  --blue: var(--primary);
-  --soft: var(--secondary);
-  --line: var(--border);
-  --muted: var(--muted-foreground);
-  --shadow: none;
-}
-.admin-console.dark {
-  color-scheme: dark;
-}
 /* Scroll the menu independently so the brand and account remain reachable. */
 .studio-navigation [data-sidebar='content'] {
   overflow-x: hidden;
@@ -302,45 +212,8 @@ These serve as the fallback; there is no separate default.css file. */
   }
 }
 
-:root.admin-console {
-  font-family: var(--font-sans);
-}
 .studio-page :is(code, pre, kbd) {
   font-family: var(--font-mono);
-}
-
-@layer utilities {
-  [data-theme-preset]:not([data-theme-preset='default']) .shadow-2xs {
-    box-shadow: var(--shadow-2xs);
-  }
-
-  [data-theme-preset]:not([data-theme-preset='default']) .shadow-xs {
-    box-shadow: var(--shadow-xs);
-  }
-
-  [data-theme-preset]:not([data-theme-preset='default']) .shadow-sm {
-    box-shadow: var(--shadow-sm);
-  }
-
-  [data-theme-preset]:not([data-theme-preset='default']) .shadow {
-    box-shadow: var(--shadow);
-  }
-
-  [data-theme-preset]:not([data-theme-preset='default']) .shadow-md {
-    box-shadow: var(--shadow-md);
-  }
-
-  [data-theme-preset]:not([data-theme-preset='default']) .shadow-lg {
-    box-shadow: var(--shadow-lg);
-  }
-
-  [data-theme-preset]:not([data-theme-preset='default']) .shadow-xl {
-    box-shadow: var(--shadow-xl);
-  }
-
-  [data-theme-preset]:not([data-theme-preset='default']) .shadow-2xl {
-    box-shadow: var(--shadow-2xl);
-  }
 }
 
 .studio-topbar {
@@ -481,5 +354,179 @@ These serve as the fallback; there is no separate default.css file. */
 @keyframes studio-loading-spin {
   to {
     transform: rotate(360deg);
+  }
+}
+
+.studio-account-popup {
+  width: min(17rem, calc(100vw - 1.5rem));
+  max-height: var(--radix-dropdown-menu-content-available-height);
+  overflow-y: auto;
+}
+
+.studio-account-popup-heading,
+.studio-account-popup-item > span {
+  display: grid;
+  min-width: 0;
+  gap: 0.15rem;
+}
+
+.studio-account-popup-heading,
+.studio-account-popup-item {
+  padding: 0.55rem 0.65rem;
+}
+
+.studio-account-popup-heading span,
+.studio-account-popup-item small {
+  color: var(--muted-foreground);
+  overflow-wrap: anywhere;
+  font-size: 0.75rem;
+}
+
+.studio-account-popup-item strong {
+  font-weight: 550;
+}
+
+.studio-account-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: start;
+  gap: 0.5rem;
+}
+
+.studio-dialog-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: #0008;
+}
+
+.studio-account-dialog {
+  position: fixed;
+  z-index: 61;
+  inset: 50% auto auto 50%;
+  transform: translate(-50%, -50%);
+  width: min(31rem, calc(100% - 1.5rem));
+  max-height: calc(100dvh - 1.5rem);
+  overflow: auto;
+  padding: 1rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--card);
+  color: var(--card-foreground);
+}
+
+.studio-account-dialog-header {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+  overflow-wrap: anywhere;
+}
+
+.studio-account-dialog-header h2 {
+  margin: 0;
+  font-size: 1.25rem;
+}
+
+.studio-account-dialog-header p {
+  margin: 0.25rem 0 0;
+  color: var(--muted-foreground);
+}
+
+.studio-operation-list {
+  display: grid;
+  gap: 0.65rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.studio-operation-row,
+.studio-operation-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+
+.studio-operation-row small {
+  display: block;
+  margin-top: 0.25rem;
+}
+
+.studio-operation-row small,
+.studio-operation-row time {
+  color: var(--muted-foreground);
+  font-size: 0.8rem;
+}
+
+.studio-moderation-body {
+  margin: 0;
+  white-space: pre-wrap;
+}
+
+.studio-page .studio-entry-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  justify-content: normal;
+  gap: 0.5rem 1rem;
+}
+
+.studio-entry-selection {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 2.75rem;
+  min-width: 0;
+  padding-inline-start: 0.4rem;
+  cursor: pointer;
+}
+
+.admin-console [data-slot='checkbox'] {
+  padding: 0;
+}
+
+.studio-entry-label {
+  display: grid;
+  min-width: 0;
+  gap: 0.15rem;
+  overflow-wrap: anywhere;
+}
+
+.studio-entry-label small,
+.studio-entry-pagination > span {
+  color: var(--muted-foreground);
+  font-size: 0.8rem;
+}
+
+.studio-entry-label small {
+  text-transform: capitalize;
+}
+
+.studio-entry-actions,
+.studio-entry-pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.studio-entry-actions .form {
+  max-width: min(100%, 16rem);
+}
+
+.studio-entry-pagination {
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding-top: 0.9rem;
+}
+
+@media (max-width: 520px) {
+  .studio-page .studio-entry-row {
+    grid-template-columns: minmax(0, 1fr);
   }
 }

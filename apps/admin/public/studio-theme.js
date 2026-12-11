@@ -1,17 +1,11 @@
-// Apply saved theme settings before Studio's first paint.
+// Apply the saved mode or the device default before Studio's first paint.
 const studioRoot = document.documentElement
-let studioTheme = 'system'
-let studioPreset = 'default'
+let studioTheme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
 try {
-  studioTheme = localStorage.getItem('theme') || studioTheme
-  studioPreset = localStorage.getItem('studio-preset') || studioPreset
+  const savedTheme = localStorage.getItem('theme')
+  if (savedTheme === 'light' || savedTheme === 'dark') studioTheme = savedTheme
 } catch {
-  // System defaults still apply when browser storage is unavailable.
+  // The device default still applies when browser storage is unavailable.
 }
 studioRoot.dataset.theme = studioTheme
-studioRoot.dataset.themePreset = studioPreset
-studioRoot.classList.toggle(
-  'dark',
-  studioTheme === 'dark' ||
-    (studioTheme === 'system' && matchMedia('(prefers-color-scheme: dark)').matches),
-)
+studioRoot.classList.toggle('dark', studioTheme === 'dark')

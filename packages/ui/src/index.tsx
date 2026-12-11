@@ -80,8 +80,14 @@ function Layout({ site, children, headerActions }: ShellProps) {
     [preference, setPreference] = useState(() => localStorage.getItem('theme')),
     configuredTheme = String(settings.data?.appearance?.theme || 'system'),
     theme =
-      preference ||
-      (['light', 'dark', 'system'].includes(configuredTheme) ? configuredTheme : 'system'),
+      site === 'auth'
+        ? preference === 'dark' || preference === 'light'
+          ? preference
+          : matchMedia('(prefers-color-scheme: dark)').matches
+            ? 'dark'
+            : 'light'
+        : preference ||
+          (['light', 'dark', 'system'].includes(configuredTheme) ? configuredTheme : 'system'),
     { pathname } = useLocation()
   useEffect(() => {
     document.documentElement.dataset.theme = theme
@@ -147,7 +153,12 @@ function Layout({ site, children, headerActions }: ShellProps) {
               className="icon"
               aria-label={'Theme: ' + theme + '. Change theme'}
               onClick={() => {
-                const next = theme === 'system' ? 'light' : theme === 'light' ? 'dark' : 'system'
+                const next =
+                  theme === 'light'
+                    ? 'dark'
+                    : theme === 'system' || site === 'auth'
+                      ? 'light'
+                      : 'system'
                 localStorage.setItem('theme', next)
                 setPreference(next)
               }}

@@ -6,8 +6,8 @@ import { ok, fail, record } from '../middleware/core.js'
 import { Job, Quota, Setting } from '../models/models.js'
 export const operations = Router()
 operations.get('/admin/usage', async (_req, res) => {
-  const budgets = await Quota.find({ expires: { $gt: new Date() } })
-    .select('_id count')
+  const budgets = await Quota.find({ expires: { $gt: new Date() }, _id: { $not: /^otp:/ } })
+    .select('_id count expires')
     .sort({ _id: -1 })
     .limit(80)
   let media = null
@@ -37,10 +37,11 @@ operations.post('/admin/jobs/:id/retry', async (req, res) => {
     req.body.confirm !== 'RETRY'
   )
     fail(403, 'Confirm the delivery outcome and sign in again.')
-  await Job.updateOne(
+  const result = await Job.updateOne(
     { _id: req.params.id, status: { $in: ['failed', 'review'] } },
     { status: 'pending', tries: 0, due: new Date() },
   )
+  if (!result.modifiedCount) fail(409, 'This delivery is no longer eligible for retry.')
   await record(res.locals.actor._id, 'job.retry', req.params.id)
   ok(res)
 })

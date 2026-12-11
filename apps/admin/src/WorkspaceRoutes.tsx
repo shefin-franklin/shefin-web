@@ -4,6 +4,7 @@ import { NotFound } from '@shefin/ui'
 import { Overview } from './pages/Overview'
 import { Contents } from './pages/Contents'
 import { Records } from './pages/Records'
+import { OperationsLog } from './pages/operations/OperationsLog'
 import { Inbox } from './pages/Inbox'
 import { UserDirectory } from './pages/UserDirectory'
 
@@ -34,6 +35,8 @@ export function WorkspaceRoutes() {
     <Routes>
       <Route index element={<Overview />} />
       <Route path="/jobs" element={<Delivery />} />
+      <Route path="/audit" element={<OperationsLog key="audit" kind="audit" />} />
+      <Route path="/email-logs" element={<OperationsLog key="email-logs" kind="email-logs" />} />
       <Route path="/templates" element={<Templates />} />
       <Route path="/usage" element={<Usage />} />
       <Route path="/analytics" element={<Analytics />} />
@@ -43,16 +46,7 @@ export function WorkspaceRoutes() {
       <Route path="/access" element={<Access />} />
       <Route path="/content/:kind" element={<Contents />} />
       <Route path="/inbox" element={<Inbox />} />
-      {[
-        'comments',
-        'subscribers',
-        'apps',
-        'audit',
-        'email-logs',
-        'guestbook',
-        'roles',
-        'sessions',
-      ].map((n) => (
+      {['comments', 'subscribers', 'apps', 'guestbook', 'roles', 'sessions'].map((n) => (
         <Route path={'/' + n} key={n} element={<Records key={n} name={n} />} />
       ))}
       <Route path="*" element={<NotFound />} />

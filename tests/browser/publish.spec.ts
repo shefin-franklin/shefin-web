@@ -12,6 +12,13 @@ test('privileged SSO, editor, publication and real public article', async ({ pag
     .fill(new TOTP({ secret: Secret.fromUTF8('temporary test fixture seed') }).generate())
   await page.getByRole('button', { name: 'Sign in', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'Overview', exact: true })).toBeVisible()
+  await expect(page.getByLabel('Dashboard color preset')).toHaveCount(0)
+  const theme = page.getByRole('button', { name: /^Theme:/ })
+  await expect(theme).toHaveAccessibleName('Theme: light. Change theme')
+  await theme.click()
+  await expect(theme).toHaveAccessibleName('Theme: dark. Change theme')
+  await theme.click()
+  await expect(theme).toHaveAccessibleName('Theme: light. Change theme')
   await expect(page.getByRole('heading', { name: 'Editorial queue' })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Last seven days' })).toBeVisible()
   await expect(page.getByRole('link', { name: /Scheduled articles/ })).toHaveAttribute(
@@ -51,6 +58,10 @@ test('privileged SSO, editor, publication and real public article', async ({ pag
       .filter({ hasText: title })
       .getByRole('button', { name: 'Edit', exact: true }),
   ).toBeVisible()
+  const entry = page.locator('.studio-entry-row').filter({ hasText: title })
+  await expect(entry.getByRole('checkbox', { name: 'Select ' + title })).toBeVisible()
+  await expect(page.getByRole('group', { name: 'Entry pagination' })).toContainText('Page 1')
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
   await page.goto('http://localhost:5274/posts')
   const article = page.locator('.journal-entries').getByRole('link').filter({ hasText: title })
   await expect(article.locator('time')).toBeVisible()
@@ -84,7 +95,20 @@ test('privileged SSO, editor, publication and real public article', async ({ pag
   await page.getByRole('button', { name: 'Clear filters' }).click()
   await expect(page.getByLabel('Search by name or email')).toHaveValue('')
   await expect(page.getByLabel('Joined', { exact: true })).toHaveValue('newest')
-  if (device === 'mobile') await page.getByRole('button', { name: 'Workspace navigation' }).click()
+  await page.getByLabel('Search by name or email').fill(device + '-reader@example.invalid')
+  await page.getByRole('button', { name: 'Search accounts' }).click()
+  await page.getByRole('button', { name: 'Edit account' }).click()
+  const accountEditor = page.getByRole('dialog', { name: 'Edit user account' })
+  await accountEditor.getByLabel('Display name').fill('Updated ' + device + ' reader')
+  await accountEditor.getByRole('button', { name: 'Save account' }).click()
+  await expect(page.getByText('Updated ' + device + ' reader', { exact: true })).toBeVisible()
+  if (device === 'mobile') {
+    await page.getByRole('button', { name: 'Workspace navigation' }).click()
+    await expect(page.getByRole('dialog', { name: 'Sidebar' })).toHaveCSS(
+      'border-right-width',
+      '0px',
+    )
+  }
   await page.getByRole('searchbox', { name: 'Find a workspace page' }).fill('usage')
   await page.getByRole('searchbox', { name: 'Find a workspace page' }).press('Enter')
   await expect(page.getByRole('heading', { name: 'Service usage', exact: true })).toBeVisible()

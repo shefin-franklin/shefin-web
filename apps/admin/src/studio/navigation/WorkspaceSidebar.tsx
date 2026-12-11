@@ -66,31 +66,51 @@ function WorkspaceAccount({ user }: { user: SidebarUser }) {
           </DropdownMenu.Trigger>
           <DropdownMenu.Portal>
             <DropdownMenu.Content
-              className={sidebarPopup + ' min-w-60 p-1.5'}
+              className={sidebarPopup + ' studio-account-popup'}
               side={isMobile ? 'top' : 'right'}
               align="end"
               sideOffset={8}
               collisionPadding={12}
             >
-              <DropdownMenu.Label className="px-2 py-1.5 text-xs font-medium text-muted-foreground">
-                Account settings
+              <DropdownMenu.Label className="studio-account-popup-heading">
+                <strong>{name}</strong>
+                <span>{user.email}</span>
               </DropdownMenu.Label>
               <DropdownMenu.Separator className="my-1 h-px bg-border" />
-              <DropdownMenu.Item asChild className={sidebarPopupItem}>
-                <a href={origins.auth + '/account'}>
-                  <CircleUser size={16} aria-hidden="true" /> Account
-                </a>
-              </DropdownMenu.Item>
-              <DropdownMenu.Item asChild className={sidebarPopupItem}>
-                <a href={origins.auth + '/account/security'}>
-                  <ShieldCheck size={16} aria-hidden="true" /> Account security
-                </a>
-              </DropdownMenu.Item>
-              <DropdownMenu.Item asChild className={sidebarPopupItem}>
-                <a href={origins.auth + '/account/sessions'}>
-                  <Monitor size={16} aria-hidden="true" /> Active sessions
-                </a>
-              </DropdownMenu.Item>
+              {[
+                {
+                  label: 'Account',
+                  description: 'Profile and preferences',
+                  path: '/account',
+                  Icon: CircleUser,
+                },
+                {
+                  label: 'Account security',
+                  description: 'Password and authenticator',
+                  path: '/account/security',
+                  Icon: ShieldCheck,
+                },
+                {
+                  label: 'Active sessions',
+                  description: 'Manage signed-in devices',
+                  path: '/account/sessions',
+                  Icon: Monitor,
+                },
+              ].map(({ label, description, path, Icon }) => (
+                <DropdownMenu.Item
+                  key={path}
+                  asChild
+                  className={sidebarPopupItem + ' studio-account-popup-item'}
+                >
+                  <a href={origins.auth + path} aria-label={label}>
+                    <Icon size={17} aria-hidden="true" />
+                    <span>
+                      <strong>{label}</strong>
+                      <small>{description}</small>
+                    </span>
+                  </a>
+                </DropdownMenu.Item>
+              ))}
             </DropdownMenu.Content>
           </DropdownMenu.Portal>
         </DropdownMenu.Root>

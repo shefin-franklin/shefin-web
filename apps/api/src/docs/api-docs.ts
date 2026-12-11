@@ -76,9 +76,14 @@ const groups: Record<string, string[]> = {
     'PUT /admin/roles/{slug}',
     'PUT /admin/assignments/{id}',
     'GET /admin/audit',
+    'GET /admin/email-logs',
     'GET /admin/diagnostics',
     'GET /admin/analytics',
     'GET /admin/jobs',
+    'POST /admin/jobs/{id}/retry',
+    'GET /admin/templates',
+    'PUT /admin/templates/{id}',
+    'GET /admin/usage',
     'GET /admin/export/{kind}',
   ],
   Platform: ['GET /health', 'GET /apps/{slug}/me', 'POST /analytics', 'GET /settings/public'],
@@ -98,7 +103,9 @@ for (const [tag, endpoints] of Object.entries(groups))
           ? 'Contact'
           : path.startsWith('/admin/content/') && ['POST', 'PUT'].includes(method)
             ? 'Entry'
-            : undefined
+            : path === '/admin/users/{id}' && method === 'PATCH'
+              ? 'AccountUpdate'
+              : undefined
     paths[path] ??= {}
     paths[path][method.toLowerCase()] = {
       tags: [tag],
@@ -137,6 +144,34 @@ for (const [tag, endpoints] of Object.entries(groups))
                   enum: ['all', 'verified', 'unverified', 'active', 'suspended'],
                 },
               },
+            ]
+          : []),
+        ...(['/admin/audit', '/admin/email-logs'].includes(path)
+          ? [
+              {
+                in: 'query',
+                name: 'page',
+                description: 'Return a page of 25 records in an items/more envelope.',
+                schema: { type: 'integer', minimum: 1, maximum: 1000 },
+              },
+              {
+                in: 'query',
+                name: 'q',
+                description:
+                  path === '/admin/audit'
+                    ? 'Literal audit action search'
+                    : 'Literal message type search',
+                schema: { type: 'string', maxLength: 80 },
+              },
+              ...(path === '/admin/email-logs'
+                ? [
+                    {
+                      in: 'query',
+                      name: 'status',
+                      schema: { type: 'string', enum: ['accepted', 'failed', 'unknown'] },
+                    },
+                  ]
+                : []),
             ]
           : []),
         ...Array.from(path.matchAll(/\{(\w+)\}/g), (m) => ({
@@ -193,6 +228,26 @@ export const spec = {
     schemas: {
       Entry: z.toJSONSchema(entry, { io: 'input', unrepresentable: 'any' }),
       Contact: z.toJSONSchema(contact),
+      AccountUpdate: {
+        type: 'object',
+        additionalProperties: false,
+        minProperties: 1,
+        properties: {
+          name: { type: 'string', minLength: 1, maxLength: 100 },
+          email: { type: 'string', format: 'email', maxLength: 254 },
+          password: {
+            type: 'string',
+            format: 'password',
+            minLength: 12,
+            maxLength: 128,
+            writeOnly: true,
+          },
+          verified: { type: 'boolean' },
+          suspended: { type: 'boolean' },
+        },
+        description:
+          'Edit an ordinary account after recent sign-in. Credential and verification changes require an administrator.',
+      },
     },
   },
 }

@@ -1,7 +1,6 @@
-import { NativeSelect } from './ui/native-select'
 import { Suspense, useEffect, useState, type ReactNode } from 'react'
 import { Link, useLocation } from 'react-router-dom'
-import { SunMoon } from 'lucide-react'
+import { Moon, Sun } from 'lucide-react'
 import type { Identity } from '@shefin/types'
 import { WorkspaceSidebar } from './navigation/WorkspaceSidebar'
 import { SidebarInset, SidebarProvider, SidebarTrigger } from './ui/sidebar'
@@ -18,26 +17,12 @@ export function WorkspaceShell({
   children: ReactNode
   user: Pick<Identity, 'name' | 'email'>
 }) {
-  const [preset, setPreset] = useState(
-    () => document.documentElement.dataset.themePreset || 'default',
+  const [theme, setTheme] = useState(() =>
+    document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light',
   )
   useEffect(() => {
-    // Apply theme tokens at the root so portaled menus use the same preset.
-    document.documentElement.dataset.themePreset = preset
-  }, [preset])
-  const [theme, setTheme] = useState(() => document.documentElement.dataset.theme || 'system')
-  useEffect(() => {
-    const media = matchMedia('(prefers-color-scheme: dark)')
-    const apply = () => {
-      document.documentElement.dataset.theme = theme
-      document.documentElement.classList.toggle(
-        'dark',
-        theme === 'dark' || (theme === 'system' && media.matches),
-      )
-    }
-    apply()
-    media.addEventListener('change', apply)
-    return () => media.removeEventListener('change', apply)
+    document.documentElement.dataset.theme = theme
+    document.documentElement.classList.toggle('dark', theme === 'dark')
   }, [theme])
   const pathname = useLocation().pathname
   const route = pathname.replace(/\/+$/, '') || '/'
@@ -67,31 +52,18 @@ export function WorkspaceShell({
             {group && <span className="studio-breadcrumb-group">{group.label} /</span>}
             <strong aria-current="page">{title}</strong>
           </nav>
-          <NativeSelect
-            className="ml-auto"
-            aria-label="Dashboard color preset"
-            value={preset}
-            onChange={(event) => {
-              setPreset(event.target.value)
-              localStorage.setItem('studio-preset', event.target.value)
-            }}
-          >
-            <option value="default">Default</option>
-            <option value="tangerine">Tangerine</option>
-            <option value="soft-pop">Soft Pop</option>
-            <option value="brutalist">Brutalist</option>
-          </NativeSelect>
           <Button
             variant="ghost"
+            className="ml-auto"
             size="icon"
             aria-label={'Theme: ' + theme + '. Change theme'}
             onClick={() => {
-              const next = theme === 'system' ? 'light' : theme === 'light' ? 'dark' : 'system'
+              const next = theme === 'light' ? 'dark' : 'light'
               localStorage.setItem('theme', next)
               setTheme(next)
             }}
           >
-            <SunMoon />
+            {theme === 'dark' ? <Moon aria-hidden="true" /> : <Sun aria-hidden="true" />}
           </Button>
         </header>
         <main id="workspace-content" tabIndex={-1} className="studio-page">

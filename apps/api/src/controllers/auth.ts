@@ -7,8 +7,8 @@ import { Code, User, Session, Interaction, Application, Comment, db } from '../m
 import { origins, cookie, prod, token, digest, fail, identity, ok } from '../middleware/core.js'
 import { issue, consume } from '../services/verification-codes.js'
 import { signIn, publicUser } from './sign-in.js'
-const opts = { type: argon.argon2id, memoryCost: 19456, timeCost: 2, parallelism: 1 }
-const dummy = argon.hash('non-account password comparison', opts)
+import { hashPassword } from '../utils/password.js'
+const dummy = hashPassword('non-account password comparison')
 const generic = 'If eligible, your account will receive an email.'
 export async function currentUser(req: Request, res: Response) {
   const { user, session } = await identity(req)
@@ -17,7 +17,7 @@ export async function currentUser(req: Request, res: Response) {
 
 export async function register(req: Request, res: Response) {
   const v = z.object({ name: z.string().trim().min(1).max(100), email, password }).parse(req.body)
-  const hashed = await argon.hash(v.password, opts)
+  const hashed = await hashPassword(v.password)
   try {
     await User.create({ ...v, password: hashed })
     await issue(v.email, 'verify')
@@ -59,7 +59,7 @@ export async function verifyEmail(req: Request, res: Response) {
 
 export async function resetPassword(req: Request, res: Response) {
   const v = z.object({ email, code: z.string().regex(/^\d{6}$/), password }).parse(req.body)
-  const hash = await argon.hash(v.password, opts)
+  const hash = await hashPassword(v.password)
   await consume(v.email, 'reset', v.code)
   const u = await User.findOneAndUpdate(
     { email: v.email, verified: true },
@@ -172,7 +172,7 @@ export async function changePassword(req: Request, res: Response) {
   if (!(await argon.verify(user.password, v.current))) fail(403, 'Check your password.')
   await User.updateOne(
     { _id: user._id, password: user.password },
-    { $set: { password: await argon.hash(v.password, opts) }, $inc: { authVersion: 1 } },
+    { $set: { password: await hashPassword(v.password) }, $inc: { authVersion: 1 } },
   )
   await Session.deleteMany({ user: user._id })
   ok(res)

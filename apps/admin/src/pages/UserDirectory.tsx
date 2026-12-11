@@ -1,10 +1,12 @@
+import { AccountEditor } from '../components/AccountEditor'
+import type { Identity } from '@shefin/types'
 import { StudioLoading } from '../studio/StudioLoading'
 import { NativeSelect } from '../studio/ui/native-select'
 import { Button } from '../studio/ui/button'
 import { Input } from '../studio/ui/input'
 import { Search } from 'lucide-react'
 import { Badge } from '../studio/ui/badge'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { api } from '@shefin/api-client'
 import { Empty, Feedback, Form, useData } from '@shefin/ui'
 
@@ -24,7 +26,11 @@ export function UserDirectory({ picker = false }: { picker?: boolean }) {
     [status, setStatus] = useState('all'),
     [sort, setSort] = useState('newest'),
     [page, setPage] = useState(1),
-    [selected, setSelected] = useState('')
+    [selected, setSelected] = useState(''),
+    [editing, setEditing] = useState<Account | null>(null),
+    [notice, setNotice] = useState('')
+  const editTrigger = useRef<HTMLButtonElement>(null)
+  const actor = useData<Identity>('/auth/me', !picker)
   const query = useData<{ items: Account[]; more: boolean; total?: number }>(
     '/admin/users/directory?' +
       new URLSearchParams({ q: search, status, sort, page: String(page) }),
@@ -49,6 +55,22 @@ export function UserDirectory({ picker = false }: { picker?: boolean }) {
   const Toolbar = picker ? 'div' : 'form'
   return (
     <section className="stack">
+      {editing && (
+        <AccountEditor
+          key={editing._id}
+          account={editing}
+          close={() => setEditing(null)}
+          restoreFocus={() => {
+            if (editTrigger.current?.isConnected) editTrigger.current.focus()
+          }}
+          onSaved={() => {
+            setEditing(null)
+            setNotice('Account updated.')
+            void query.refetch()
+          }}
+        />
+      )}
+      {notice && <p role="status">{notice}</p>}
       <Toolbar
         className="studio-filters"
         onSubmit={(event) => {
@@ -165,17 +187,32 @@ export function UserDirectory({ picker = false }: { picker?: boolean }) {
               </div>
             </div>
             {u.role === 'user' && (
-              <Form
-                label={u.suspended ? 'Reactivate' : 'Suspend'}
-                after={query.refetch}
-                submit={() =>
-                  confirm((u.suspended ? 'Reactivate ' : 'Suspend ') + u.email + '?')
-                    ? api('/admin/users/' + u._id, 'PATCH', { suspended: !u.suspended })
-                    : Promise.resolve('Cancelled.')
-                }
-              >
-                {null}
-              </Form>
+              <div className="studio-account-actions">
+                {actor.data?.role === 'admin' && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={(event) => {
+                      editTrigger.current = event.currentTarget
+                      setNotice('')
+                      setEditing(u)
+                    }}
+                  >
+                    Edit account
+                  </Button>
+                )}
+                <Form
+                  label={u.suspended ? 'Reactivate' : 'Suspend'}
+                  after={query.refetch}
+                  submit={() =>
+                    confirm((u.suspended ? 'Reactivate ' : 'Suspend ') + u.email + '?')
+                      ? api('/admin/users/' + u._id, 'PATCH', { suspended: !u.suspended })
+                      : Promise.resolve('Cancelled.')
+                  }
+                >
+                  {null}
+                </Form>
+              </div>
             )}
           </article>
         ))

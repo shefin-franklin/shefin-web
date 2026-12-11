@@ -107,11 +107,10 @@ function Entries({ kind, status }: { kind: string; status: string }) {
         <StudioLoading label="Loading entries…" />
       ) : q.data?.length ? (
         q.data.map((e) => (
-          <div className="listitem" key={e._id}>
-            <label>
+          <div className="listitem studio-entry-row" key={e._id}>
+            <label className="studio-entry-selection">
               <Checkbox
                 aria-label={'Select ' + e.title}
-
                 checked={selected.includes(e._id)}
                 onCheckedChange={(checked) =>
                   select(
@@ -119,13 +118,12 @@ function Entries({ kind, status }: { kind: string; status: string }) {
                   )
                 }
               />
+              <span className="studio-entry-label">
+                <strong>{e.title}</strong>
+                <small>{e.status}</small>
+              </span>
             </label>
-            <div>
-              <small>{e.status}</small>
-              <br />
-              {e.title}
-            </div>
-            <div className="row">
+            <div className="studio-entry-actions">
               <Button variant="outline" onClick={() => setEdit(e)}>
                 Edit
               </Button>
@@ -182,17 +180,24 @@ function Entries({ kind, status }: { kind: string; status: string }) {
           </label>
         </Form>
       )}
-      <div className="actions">
-        <Button variant="outline" disabled={page <= 1} onClick={() => paginate(page - 1)}>
-          Previous
-        </Button>
-        <Button
-          variant="outline"
-          disabled={q.data?.length !== 30}
-          onClick={() => paginate(page + 1)}
-        >
-          Next
-        </Button>
+      <div className="studio-entry-pagination" role="group" aria-label="Entry pagination">
+        <span aria-live="polite">Page {page}</span>
+        <div className="studio-entry-actions">
+          <Button
+            variant="outline"
+            disabled={page <= 1 || q.isPending}
+            onClick={() => paginate(page - 1)}
+          >
+            Previous
+          </Button>
+          <Button
+            variant="outline"
+            disabled={q.data?.length !== 30}
+            onClick={() => paginate(page + 1)}
+          >
+            Next
+          </Button>
+        </div>
       </div>
     </>
   )

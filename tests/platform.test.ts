@@ -17,10 +17,12 @@ import {
   Inbox,
   Subscriber,
   Interaction,
+  MailLog,
 } from '../apps/api/src/models/models'
 import { origins, digest, seal } from '../apps/api/src/middleware/core'
 import { consume, issue } from '../apps/api/src/services/verification-codes'
 import { slugFor } from '../apps/api/src/routes/content'
+import { hashPassword } from '../apps/api/src/utils/password'
 const req = request(app),
   addr = 'student@example.invalid',
   pass = 'a long test passphrase',
@@ -626,6 +628,63 @@ describe.sequential('centralized platform', () => {
     await read('/admin/users/directory?status=unknown', 'admin', root).expect(400)
     await read('/admin/users/directory', 'admin', cookie).expect(403)
     expect(Array.isArray((await read('/admin/users', 'admin', root)).body.data)).toBe(true)
+  })
+  it('audits account edits, clears verification for new addresses, and revokes sessions', async () => {
+    const source = 'account-edit-fixture@example.invalid'
+    const account = await User.create({
+      email: source,
+      name: 'Original account',
+      password: await hashPassword(pass),
+      verified: true,
+    })
+    const path = '/admin/users/' + account.id
+    const replacement = 'replacement@example.invalid'
+    const newPassword = 'a fresh test passphrase'
+    await write(path, 'admin', cookie, 'patch').send({ verified: true }).expect(403)
+    await write(path, 'admin', root, 'patch').send({ role: 'admin' }).expect(400)
+    await write(path, 'admin', root, 'patch').send({ password: 'short' }).expect(400)
+    const login = await write('/auth/login', 'auth', '')
+      .send({ email: source, password: pass })
+      .expect(200)
+    const oldSession = cookieOf(login)
+    await read('/auth/me', 'auth', oldSession).expect(200)
+    await write(path, 'admin', root, 'patch')
+      .send({ name: 'Updated student', email: replacement, password: newPassword })
+      .expect(200)
+    const changed = await User.findById(account.id)
+    expect(changed).toMatchObject({ name: 'Updated student', email: replacement, verified: false })
+    expect(changed?.password).not.toBe(newPassword)
+    expect(await Audit.exists({ action: 'account.edit', target: account.id })).toBeTruthy()
+    await read('/auth/me', 'auth', oldSession).expect(401)
+    await write(path, 'admin', root, 'patch').send({ verified: true }).expect(200)
+    await write('/auth/login', 'auth', '')
+      .send({ email: replacement, password: newPassword })
+      .expect(200)
+  })
+  it('filters operations logs before paging and preserves the legacy list shape', async () => {
+    await MailLog.insertMany(
+      Array.from({ length: 26 }, () => ({
+        kind: 'fixture+type',
+        status: 'failed',
+        providerStatus: 503,
+      })),
+    )
+    await MailLog.create({ kind: 'fixture+type', status: 'accepted', providerStatus: 200 })
+    const route = '/admin/email-logs?q=fixture%2Btype&status=failed&page='
+    const first = (await read(route + '1', 'admin', root).expect(200)).body.data
+    const next = (await read(route + '2', 'admin', root).expect(200)).body.data
+    expect(first.items).toHaveLength(25)
+    expect(first.more).toBe(true)
+    expect(next.items).toHaveLength(1)
+    expect(next.more).toBe(false)
+    expect(first.items.every((item: { status: string }) => item.status === 'failed')).toBe(true)
+    const audit = await read('/admin/audit?q=account.edit&page=1', 'admin', root).expect(200)
+    expect(audit.body.data.items).toEqual(
+      expect.arrayContaining([expect.objectContaining({ action: 'account.edit' })]),
+    )
+    expect(
+      Array.isArray((await read('/admin/email-logs', 'admin', root).expect(200)).body.data),
+    ).toBe(true)
   })
   it('exports every inquiry across cursor batches and keeps subscriber credentials private', async () => {
     await Inbox.insertMany(

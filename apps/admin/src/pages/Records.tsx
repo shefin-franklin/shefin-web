@@ -1,6 +1,7 @@
 import { StudioLoading } from '../studio/StudioLoading'
 import { Checkbox } from '../studio/ui/checkbox'
 import { NativeSelect } from '../studio/ui/native-select'
+import { Badge } from '../studio/ui/badge'
 import { Card, CardContent } from '../studio/ui/card'
 import { useSearchParams } from 'react-router-dom'
 import { api } from '@shefin/api-client'
@@ -13,8 +14,9 @@ export function Records({ name }: { name: string }) {
   const status =
     name === 'comments' && ['pending', 'approved', 'removed'].includes(requested) ? requested : ''
   const q = useData<Row[]>('/admin/' + name + (status ? '?' + new URLSearchParams({ status }) : ''))
+  const moderation = name === 'comments' || name === 'guestbook'
   return (
-    <>
+    <section className="stack">
       {name === 'comments' ? (
         <div className="studio-filters">
           <label>
@@ -33,9 +35,7 @@ export function Records({ name }: { name: string }) {
             </NativeSelect>
           </label>
         </div>
-      ) : (
-        <h2>{name}</h2>
-      )}
+      ) : null}
       {name === 'apps' && (
         <Form
           label="Register application"
@@ -91,17 +91,57 @@ export function Records({ name }: { name: string }) {
         q.data.map((r) => (
           <Card key={String(r._id)}>
             <CardContent>
-              <div>
-                {Object.entries(r)
-                  .filter(([k]) => !['_id', '__v'].includes(k))
-                  .map(([k, v]) => (
-                    <p key={k}>
-                      <b>{k} </b>
-                      {String(v)}
-                    </p>
-                  ))}
-                {(name === 'comments' || name === 'guestbook') && (
+              <div className="stack">
+                {moderation ? (
+                  <>
+                    <div className="studio-operation-row">
+                      <div>
+                        <strong>{r.name || 'Unknown author'}</strong>
+                        {r.createdAt && (
+                          <time className="block" dateTime={String(r.createdAt)}>
+                            {new Date(String(r.createdAt)).toLocaleString()}
+                          </time>
+                        )}
+                      </div>
+                      <Badge variant={r.status === 'removed' ? 'outline' : 'secondary'}>
+                        {r.status}
+                      </Badge>
+                    </div>
+                    <p className="studio-moderation-body">{r.body || r.message}</p>
+                  </>
+                ) : name === 'sessions' ? (
+                  <div>
+                    <strong>{r.agent || 'Unknown device'}</strong>
+                    <p>Account {r.user}</p>
+                    <p>{r.mfa ? 'MFA verified' : 'MFA not verified'}</p>
+                    <time dateTime={String(r.expires)}>
+                      Expires {new Date(String(r.expires)).toLocaleString()}
+                    </time>
+                    <Form
+                      label="Revoke session"
+                      after={q.refetch}
+                      submit={() =>
+                        confirm('Sign this device out?')
+                          ? api('/admin/sessions/' + r._id, 'DELETE')
+                          : Promise.resolve('Cancelled.')
+                      }
+                    >
+                      {null}
+                    </Form>
+                  </div>
+                ) : (
+                  Object.entries(r)
+                    .filter(([k]) => !['_id', '__v'].includes(k))
+                    .map(([k, v]) => (
+                      <p key={k}>
+                        <b>{k} </b>
+                        {String(v)}
+                      </p>
+                    ))
+                )}
+                {moderation && (
                   <Form
+                    label="Save moderation"
                     after={q.refetch}
                     submit={(d) =>
                       api('/admin/' + name + '/' + r._id, 'PATCH', Object.fromEntries(d))
@@ -109,7 +149,12 @@ export function Records({ name }: { name: string }) {
                   >
                     <label>
                       Moderation
-                      <NativeSelect name="status" defaultValue={String(r.status)}>
+                      <NativeSelect
+                        key={String(r.status)}
+                        name="status"
+                        defaultValue={String(r.status)}
+                        aria-label="Moderation"
+                      >
                         <option>pending</option>
                         <option>approved</option>
                         <option>removed</option>
@@ -124,6 +169,6 @@ export function Records({ name }: { name: string }) {
       ) : (
         <Empty>{status ? 'No comments match this status.' : 'No records yet.'}</Empty>
       )}
-    </>
+    </section>
   )
 }
