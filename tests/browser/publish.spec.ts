@@ -43,6 +43,12 @@ test('privileged SSO, editor, publication and real public article', async ({ pag
   await page.getByLabel('Title', { exact: true }).fill(title)
   await page.getByLabel('Summary', { exact: true }).fill('A test of the publishing workflow.')
   await page.locator('.tiptap').fill('A live article from the integration test.')
+  const bold = page.getByRole('button', { name: 'Bold', exact: true })
+  await bold.click()
+  await expect(bold).toHaveAttribute('aria-pressed', 'true')
+  await bold.click()
+  await expect(bold).toHaveAttribute('aria-pressed', 'false')
+  await expect(page.getByText(/7 words · 1 min read/)).toBeVisible()
   await page.getByRole('button', { name: 'Preview', exact: true }).click()
   await expect(
     page.getByText('A live article from the integration test.', { exact: true }),

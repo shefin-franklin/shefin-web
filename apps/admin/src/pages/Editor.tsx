@@ -4,7 +4,7 @@ import { NativeSelect } from '../studio/ui/native-select'
 import { Button } from '../studio/ui/button'
 import { Attributes, valuesFrom } from '../components/Attributes'
 import { useEffect, useRef, useState } from 'react'
-import { useEditor, EditorContent } from '@tiptap/react'
+import { useEditor, useEditorState, EditorContent } from '@tiptap/react'
 import StarterKit from '@tiptap/starter-kit'
 import { Markdown } from '@tiptap/markdown'
 import { Image } from '@tiptap/extension-image'
@@ -75,6 +75,21 @@ export function Editor({
       mark(true)
     },
   })
+  const formatting = useEditorState({
+    editor,
+    selector: ({ editor }) => ({
+      bold: editor?.isActive('bold') ?? false,
+      italic: editor?.isActive('italic') ?? false,
+      heading: editor?.isActive('heading', { level: 2 }) ?? false,
+      list: editor?.isActive('bulletList') ?? false,
+      tasks: editor?.isActive('taskList') ?? false,
+      quote: editor?.isActive('blockquote') ?? false,
+      code: editor?.isActive('codeBlock') ?? false,
+      link: editor?.isActive('link') ?? false,
+      canUndo: editor?.can().undo() ?? false,
+      canRedo: editor?.can().redo() ?? false,
+    }),
+  })
   useEffect(() => {
     if (!dirty || !panel.current) return
     const timer = setTimeout(() => {
@@ -114,13 +129,14 @@ export function Editor({
     storage.current = true
   }
   const words = body.trim().split(/\s+/).filter(Boolean).length
-  const toolbar = (label: string, fn: () => unknown, pressed?: boolean) => (
+  const toolbar = (label: string, fn: () => unknown, pressed?: boolean, disabled = false) => (
     <Button
       variant={pressed ? 'secondary' : 'ghost'}
       size="sm"
       type="button"
       onClick={fn}
       aria-pressed={pressed}
+      disabled={disabled}
     >
       {label}
     </Button>
@@ -202,21 +218,53 @@ export function Editor({
                   role="group"
                   aria-label="Text formatting"
                 >
-                  {toolbar('Bold', () => editor?.chain().focus().toggleBold().run())}
-                  {toolbar('Italic', () => editor?.chain().focus().toggleItalic().run())}
-                  {toolbar('H2', () => editor?.chain().focus().toggleHeading({ level: 2 }).run())}
-                  {toolbar('List', () => editor?.chain().focus().toggleBulletList().run())}
-                  {toolbar('Tasks', () => editor?.chain().focus().toggleTaskList().run())}
-                  {toolbar('Quote', () => editor?.chain().focus().toggleBlockquote().run())}
-                  {toolbar('Code', () => editor?.chain().focus().toggleCodeBlock().run())}
+                  {toolbar(
+                    'Bold',
+                    () => editor?.chain().focus().toggleBold().run(),
+                    formatting?.bold ?? false,
+                  )}
+                  {toolbar(
+                    'Italic',
+                    () => editor?.chain().focus().toggleItalic().run(),
+                    formatting?.italic ?? false,
+                  )}
+                  {toolbar(
+                    'H2',
+                    () => editor?.chain().focus().toggleHeading({ level: 2 }).run(),
+                    formatting?.heading ?? false,
+                  )}
+                  {toolbar(
+                    'List',
+                    () => editor?.chain().focus().toggleBulletList().run(),
+                    formatting?.list ?? false,
+                  )}
+                  {toolbar(
+                    'Tasks',
+                    () => editor?.chain().focus().toggleTaskList().run(),
+                    formatting?.tasks ?? false,
+                  )}
+                  {toolbar(
+                    'Quote',
+                    () => editor?.chain().focus().toggleBlockquote().run(),
+                    formatting?.quote ?? false,
+                  )}
+                  {toolbar(
+                    'Code',
+                    () => editor?.chain().focus().toggleCodeBlock().run(),
+                    formatting?.code ?? false,
+                  )}
                   {toolbar('Table', () =>
                     editor?.chain().focus().insertTable({ rows: 2, cols: 2 }).run(),
                   )}
-                  {toolbar('Link', () => {
-                    const url = prompt('Enter an HTTPS URL')
-                    if (url?.startsWith('https://'))
-                      editor?.chain().focus().setLink({ href: url }).run()
-                  })}
+                  {toolbar(
+                    'Link',
+                    () => {
+                      const url = prompt('Enter an HTTPS URL')
+                      if (url?.startsWith('https://'))
+                        editor?.chain().focus().setLink({ href: url }).run()
+                    },
+                    formatting?.link ?? false,
+                  )}
                   {toolbar('Equation', () =>
                     editor?.chain().focus().insertContent('$$x^2$$').run(),
                   )}
@@ -227,8 +275,18 @@ export function Editor({
                       .insertContent('<blockquote><p><strong>Note</strong></p><p></p></blockquote>')
                       .run(),
                   )}
-                  {toolbar('Undo', () => editor?.commands.undo())}
-                  {toolbar('Redo', () => editor?.commands.redo())}
+                  {toolbar(
+                    'Undo',
+                    () => editor?.chain().focus().undo().run(),
+                    undefined,
+                    !formatting?.canUndo,
+                  )}
+                  {toolbar(
+                    'Redo',
+                    () => editor?.chain().focus().redo().run(),
+                    undefined,
+                    !formatting?.canRedo,
+                  )}
                 </div>
               )}
               {preview ? (
@@ -244,7 +302,8 @@ export function Editor({
                 </div>
               )}
               <div className="studio-editor-count">
-                {words} {words === 1 ? 'word' : 'words'}
+                {words.toLocaleString()} {words === 1 ? 'word' : 'words'}
+                {words > 0 && <> · {Math.ceil(words / 220)} min read</>}
               </div>
             </div>
             <details className="studio-editor-media">

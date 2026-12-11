@@ -1,3 +1,4 @@
+import { Search } from 'lucide-react'
 import { ArticleList } from '../components/ArticleList'
 import { SearchBox } from '../components/ReaderTools'
 import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom'
@@ -14,6 +15,14 @@ export function Browse() {
   const facet = pathname.split('/')[1]
   if (slug) search.set(facet, slug)
   const home = pathname === '/'
+  const page = Math.min(1000, Math.max(1, Math.trunc(Number(params.get('page'))) || 1))
+  const hasFilters = [...params.keys()].some((key) => key !== 'page')
+  function goToPage(nextPage: number) {
+    const next = new URLSearchParams(params)
+    if (nextPage === 1) next.delete('page')
+    else next.set('page', String(nextPage))
+    set(next)
+  }
   const q = useEntries('posts', '?' + search.toString()),
     popular = useEntries('posts', '?sort=popular', home),
     series = useEntries('series', '', home)
@@ -40,34 +49,51 @@ export function Browse() {
             string,
             string
           >
-          set(Object.fromEntries(Object.entries(entries).filter(([, v]) => v)))
+          set(
+            Object.fromEntries(
+              Object.entries(entries).filter(
+                ([key, value]) => value && !(key === 'sort' && value === 'latest'),
+              ),
+            ),
+          )
         }}
       >
-        <SearchBox initial={params.get('q') || ''} />
-        <details>
-          <summary>Filters</summary>
-          <div className="row">
-            {['category', 'tag', 'author', 'from', 'to'].map((k) => (
-              <label key={k}>
-                {k}
-                <input
-                  type={k === 'from' || k === 'to' ? 'date' : 'text'}
-                  name={k}
-                  defaultValue={params.get(k) || ''}
-                />
-              </label>
-            ))}
-          </div>
-        </details>
-        <label>
-          Sort
-          <select name="sort" defaultValue={params.get('sort') || 'latest'}>
-            <option value="latest">Latest</option>
-            <option value="popular">Most read</option>
-            <option value="relevance">Relevance</option>
-          </select>
-        </label>
-        <button>Search</button>
+        <div className="journal-search-controls">
+          <SearchBox initial={params.get('q') || ''} />
+          <label>
+            Sort
+            <select name="sort" defaultValue={params.get('sort') || 'latest'}>
+              <option value="latest">Latest</option>
+              <option value="popular">Most read</option>
+              <option value="relevance">Relevance</option>
+            </select>
+          </label>
+          <button type="submit" className="button">
+            <Search size={15} aria-hidden="true" /> Search
+          </button>
+        </div>
+        <div className="journal-search-options">
+          <details>
+            <summary>Filters</summary>
+            <div className="journal-filter-fields">
+              {['category', 'tag', 'author', 'from', 'to'].map((key) => (
+                <label key={key}>
+                  {key}
+                  <input
+                    type={key === 'from' || key === 'to' ? 'date' : 'text'}
+                    name={key}
+                    defaultValue={params.get(key) || ''}
+                  />
+                </label>
+              ))}
+            </div>
+          </details>
+          {hasFilters && (
+            <button type="button" onClick={() => set({})}>
+              Clear filters
+            </button>
+          )}
+        </div>
       </form>
       {featured && (
         <section aria-labelledby="featured-article" className="journal-featured">
@@ -75,7 +101,7 @@ export function Browse() {
           <ArticleList entries={[featured]} />
         </section>
       )}
-      <section className="journal-section" aria-labelledby="journal-results">
+      <section className="journal-section journal-results" aria-labelledby="journal-results">
         <h2 id="journal-results">{home ? 'Latest articles' : 'Articles'}</h2>
         {q.isPending ? (
           <Loading label="Loading articles…" />
@@ -86,28 +112,23 @@ export function Browse() {
         ) : (
           <Empty>{featured ? 'No other articles yet.' : 'No articles match this view.'}</Empty>
         )}
-        <div className="actions">
-          {Number(params.get('page')) > 1 && (
-            <button
-              onClick={() => {
-                params.set('page', String(Number(params.get('page')) - 1))
-                set(params)
-              }}
-            >
-              Previous
-            </button>
-          )}
-          {q.data?.more && (
-            <button
-              onClick={() => {
-                params.set('page', String(Number(params.get('page') || 1) + 1))
-                set(params)
-              }}
-            >
-              Next page
-            </button>
-          )}
-        </div>
+        {(page > 1 || q.data?.more) && (
+          <nav className="journal-pagination" aria-label="Article pagination">
+            <span aria-live="polite">Page {page}</span>
+            <div className="actions">
+              <button type="button" disabled={page === 1} onClick={() => goToPage(page - 1)}>
+                Previous
+              </button>
+              <button
+                type="button"
+                disabled={!q.data?.more || page >= 1000}
+                onClick={() => goToPage(page + 1)}
+              >
+                Next page
+              </button>
+            </div>
+          </nav>
+        )}
       </section>
       {home && popular.data?.items.some((e) => e.views > 0) && (
         <section className="journal-section">

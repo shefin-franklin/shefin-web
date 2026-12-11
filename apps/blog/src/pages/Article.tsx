@@ -1,3 +1,4 @@
+import { ArticleList } from '../components/ArticleList'
 import { Neighbors } from '../components/ReaderTools'
 import { enrichIllustrations } from '../utils/illustrations'
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -96,6 +97,9 @@ function Article({ entry: e }: { entry: Entry }) {
       msg((err as Error).message)
     }
   }
+  const authors = [e.author, e.fields?.coauthors].filter(Boolean).join(', ')
+  const published = new Date(e.publishAt)
+  const relatedArticles = related.data?.items.filter((item) => item._id !== e._id).slice(0, 3)
   return (
     <article className="reading journal-article" style={{ fontSize: size }}>
       <dialog ref={zoom} aria-label="Enlarged image">
@@ -109,21 +113,25 @@ function Article({ entry: e }: { entry: Entry }) {
       <Title kicker={e.category || 'Journal'} title={e.title}>
         {e.fields?.subtitle || e.summary}
       </Title>
-      {e.category && (
-        <Link to={'/category/' + encodeURIComponent(e.category)}>Browse {e.category}</Link>
-      )}
-      <p>
-        {[e.author, e.fields?.coauthors].filter(Boolean).join(', ')} ·{' '}
-        {new Date(e.publishAt).toLocaleDateString()} ·{' '}
-        {Math.max(1, Math.ceil(e.body.split(/\s+/).length / 220))} min read
-      </p>
+      <div className="journal-article-meta">
+        {authors && <span>{authors}</span>}
+        {Number.isFinite(published.valueOf()) && (
+          <time dateTime={e.publishAt}>
+            {published.toLocaleDateString(undefined, { dateStyle: 'long' })}
+          </time>
+        )}
+        <span>{Math.max(1, Math.ceil(e.body.trim().split(/\s+/).length / 220))} min read</span>
+        {e.category && (
+          <Link to={'/category/' + encodeURIComponent(e.category)}>Browse {e.category}</Link>
+        )}
+      </div>
       {e.cover && (
         <figure>
           <img src={e.cover} alt={e.alt} />
           <figcaption>{e.alt}</figcaption>
         </figure>
       )}
-      <div className="actions">
+      <div className="actions journal-reader-tools" role="group" aria-label="Reading controls">
         <button onClick={() => setSize(size === 22 ? 16 : size + 2)}>Text size</button>
         <button
           onClick={() =>
@@ -138,13 +146,15 @@ function Article({ entry: e }: { entry: Entry }) {
         <button onClick={() => window.print()}>Print</button>
       </div>
       {toc.length > 0 && (
-        <details>
+        <details className="journal-toc">
           <summary>On this page</summary>
-          {toc.map((h) => (
-            <p key={h.id}>
-              <a href={'#' + h.id}>{h.text}</a>
-            </p>
-          ))}
+          <ol>
+            {toc.map((h) => (
+              <li key={h.id}>
+                <a href={'#' + h.id}>{h.text}</a>
+              </li>
+            ))}
+          </ol>
         </details>
       )}
       <div className="journal-prose" ref={ref} dangerouslySetInnerHTML={{ __html: html }} />
@@ -246,14 +256,12 @@ function Article({ entry: e }: { entry: Entry }) {
           )}
         </Form>
       )}
-      {related.data?.items
-        .filter((x) => x._id !== e._id)
-        .slice(0, 3)
-        .map((x) => (
-          <Link className="listitem" to={'/posts/' + x.slug} key={x._id}>
-            {x.title} ↗
-          </Link>
-        ))}
+      {!!relatedArticles?.length && (
+        <section className="journal-section journal-results" aria-labelledby="related-articles">
+          <h2 id="related-articles">Related articles</h2>
+          <ArticleList entries={relatedArticles} />
+        </section>
+      )}
     </article>
   )
 }

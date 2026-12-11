@@ -6,7 +6,7 @@ export { Button } from './button'
 import { Component, Suspense, useState, useEffect, type ReactNode, type FormEvent } from 'react'
 import { BrowserRouter, NavLink, Link, useLocation } from 'react-router-dom'
 import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query'
-import { ArrowUpRight, Menu, X, Sun, Moon, Monitor, ArrowRight } from 'lucide-react'
+import { ArrowUpRight, Menu, X, Sun, Moon, ArrowRight } from 'lucide-react'
 import { origins, api } from '@shefin/api-client'
 import type { Site, Entry } from '@shefin/types'
 import '@fontsource-variable/inter'
@@ -79,15 +79,13 @@ function Layout({ site, children, headerActions }: ShellProps) {
   const [menu, setMenu] = useState(false),
     [preference, setPreference] = useState(() => localStorage.getItem('theme')),
     configuredTheme = String(settings.data?.appearance?.theme || 'system'),
+    selectedTheme = preference || configuredTheme,
     theme =
-      site === 'auth'
-        ? preference === 'dark' || preference === 'light'
-          ? preference
-          : matchMedia('(prefers-color-scheme: dark)').matches
-            ? 'dark'
-            : 'light'
-        : preference ||
-          (['light', 'dark', 'system'].includes(configuredTheme) ? configuredTheme : 'system'),
+      selectedTheme === 'dark' || selectedTheme === 'light'
+        ? selectedTheme
+        : matchMedia('(prefers-color-scheme: dark)').matches
+          ? 'dark'
+          : 'light',
     { pathname } = useLocation()
   useEffect(() => {
     document.documentElement.dataset.theme = theme
@@ -153,17 +151,12 @@ function Layout({ site, children, headerActions }: ShellProps) {
               className="icon"
               aria-label={'Theme: ' + theme + '. Change theme'}
               onClick={() => {
-                const next =
-                  theme === 'light'
-                    ? 'dark'
-                    : theme === 'system' || site === 'auth'
-                      ? 'light'
-                      : 'system'
+                const next = theme === 'dark' ? 'light' : 'dark'
                 localStorage.setItem('theme', next)
                 setPreference(next)
               }}
             >
-              {theme === 'system' ? <Monitor /> : theme === 'light' ? <Sun /> : <Moon />}
+              {theme === 'light' ? <Sun /> : <Moon />}
             </button>
             {headerActions ?? (
               <a className="navcta" href={site === 'portfolio' ? '/contact' : origins.portfolio}>

@@ -1,4 +1,7 @@
 import '@shefin/ui/style.css'
+import '@shefin/ui/studio-theme.css'
+import '@fontsource-variable/geist'
+import '@fontsource-variable/geist-mono'
 import React, { lazy } from 'react'
 import { createRoot } from 'react-dom/client'
 import { Shell, useData } from '@shefin/ui'
@@ -8,8 +11,6 @@ import { origins } from '@shefin/api-client'
 import type { Identity } from '@shefin/types'
 import './styles/journal.css'
 
-// Scope the journal theme to this app while retaining the shared shell.
-document.documentElement.classList.add('journal-site')
 const App = lazy(() => import('./App'))
 
 function JournalAccount() {
