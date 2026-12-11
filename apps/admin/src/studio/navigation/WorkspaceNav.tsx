@@ -1,6 +1,6 @@
 // Adapted from Studio Admin's nav-main. See third_party/studio-admin/LICENSE.
 import { useRef, useState } from 'react'
-import { Link, NavLink, useLocation } from 'react-router-dom'
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { Collapsible, DropdownMenu } from 'radix-ui'
 import { ChevronRight, LayoutDashboard, Mail, PlusCircle, Search, X } from 'lucide-react'
 import { Button } from '../ui/button'
@@ -31,9 +31,18 @@ type GroupProps = {
   isOpen: boolean
   onOpenChange: (open: boolean) => void
   searching: boolean
+  onNavigate: () => void
 }
 
-function WorkspaceGroup({ group, pages, pathname, isOpen, onOpenChange, searching }: GroupProps) {
+function WorkspaceGroup({
+  group,
+  pages,
+  pathname,
+  isOpen,
+  onOpenChange,
+  searching,
+  onNavigate,
+}: GroupProps) {
   const { state, isMobile } = useSidebar()
   const Icon = group.icon
   const active = group.pages.includes(pathname)
@@ -57,7 +66,7 @@ function WorkspaceGroup({ group, pages, pathname, isOpen, onOpenChange, searchin
             >
               {group.pages.map((path) => (
                 <DropdownMenu.Item key={path} asChild className={sidebarPopupItem}>
-                  <NavLink to={path} className="capitalize">
+                  <NavLink to={path} className="capitalize" onClick={onNavigate}>
                     {pageLabel(path)}
                   </NavLink>
                 </DropdownMenu.Item>
@@ -86,7 +95,7 @@ function WorkspaceGroup({ group, pages, pathname, isOpen, onOpenChange, searchin
             {pages.map((path) => (
               <SidebarMenuSubItem key={path}>
                 <SidebarMenuSubButton asChild isActive={pathname === path}>
-                  <NavLink to={path} className="capitalize">
+                  <NavLink to={path} className="capitalize" onClick={onNavigate}>
                     {pageLabel(path)}
                   </NavLink>
                 </SidebarMenuSubButton>
@@ -101,6 +110,7 @@ function WorkspaceGroup({ group, pages, pathname, isOpen, onOpenChange, searchin
 
 export function WorkspaceNav() {
   const { pathname } = useLocation()
+  const navigate = useNavigate()
   const { state, isMobile } = useSidebar()
   const [filter, setFilter] = useState('')
   const input = useRef<HTMLInputElement>(null)
@@ -125,6 +135,8 @@ export function WorkspaceNav() {
       ),
     }))
     .filter(({ pages }) => pages.length)
+
+  const firstMatch = showOverview ? '/' : results[0]?.pages[0]
 
   return (
     <>
@@ -166,6 +178,19 @@ export function WorkspaceNav() {
               placeholder="Search pages…"
               value={filter}
               onChange={(event) => setFilter(event.target.value)}
+              onKeyDown={(event) => {
+                if (!filter || event.nativeEvent.isComposing) return
+                if (event.key === 'Escape') {
+                  event.preventDefault()
+                  event.stopPropagation()
+                  setFilter('')
+                }
+                if (event.key === 'Enter' && query && firstMatch) {
+                  event.preventDefault()
+                  setFilter('')
+                  navigate(firstMatch)
+                }
+              }}
             />
             {filter && (
               <button
@@ -184,13 +209,13 @@ export function WorkspaceNav() {
         </SidebarGroup>
       )}
       <SidebarGroup>
-        <SidebarGroupLabel>Workspace</SidebarGroupLabel>
+        <SidebarGroupLabel>{query ? 'Search results' : 'Workspace'}</SidebarGroupLabel>
         <SidebarGroupContent>
           <SidebarMenu>
             {showOverview && (
               <SidebarMenuItem>
                 <SidebarMenuButton asChild isActive={pathname === '/'} tooltip="Overview">
-                  <NavLink to="/" end aria-label="Overview">
+                  <NavLink to="/" end aria-label="Overview" onClick={() => setFilter('')}>
                     <LayoutDashboard aria-hidden="true" />
                     <span>Overview</span>
                   </NavLink>
@@ -206,6 +231,7 @@ export function WorkspaceNav() {
                 pathname={pathname}
                 isOpen={Boolean(query) || openLabel === group.label}
                 searching={Boolean(query)}
+                onNavigate={() => setFilter('')}
                 onOpenChange={(open) =>
                   setSelection({ pathname, label: open ? group.label : null })
                 }

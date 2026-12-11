@@ -36,8 +36,8 @@ export default function MediaLibrary() {
       <h2>Media library</h2>
       <MediaUpload folders={folders} onFinish={q.refetch} />
       <span role="status">{notice}</span>
-      <div className="row">
-        <label>
+      <div className="studio-filters">
+        <label className="studio-filter-search">
           Search media
           <Input type="search" value={search} onChange={(e) => setSearch(e.target.value)} />
         </label>

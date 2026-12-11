@@ -23,7 +23,7 @@ export function Inbox() {
     <section className="stack">
       <h2>Contact inbox</h2>
       <form
-        className="row"
+        className="studio-filters"
         key={[params.get('q'), params.get('status'), params.get('category')].join('|')}
         onSubmit={(e) => {
           e.preventDefault()
@@ -51,17 +51,19 @@ export function Inbox() {
           Inquiry category
           <Input name="category" maxLength={60} defaultValue={params.get('category') || ''} />
         </label>
-        <Button variant="outline">Apply filters</Button>
-        <Button
-          variant="outline"
-          type="button"
-          onClick={(e) => {
-            e.currentTarget.form?.reset()
-            setParams({})
-          }}
-        >
-          Clear filters
-        </Button>
+        <div className="studio-filter-actions">
+          <Button>Apply filters</Button>
+          <Button
+            variant="outline"
+            type="button"
+            onClick={(e) => {
+              e.currentTarget.form?.reset()
+              setParams({})
+            }}
+          >
+            Clear filters
+          </Button>
+        </div>
       </form>
       <Button variant="outline" type="button" onClick={() => inbox.refetch()}>
         Refresh inbox

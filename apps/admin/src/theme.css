@@ -243,6 +243,7 @@ These serve as the fallback; there is no separate default.css file. */
 }
 /* Shared spacing and hierarchy for content, community, and operations pages. */
 .studio-page-header {
+  background: transparent;
   border-bottom: 1px solid var(--border);
   margin-bottom: 1.25rem;
   padding-bottom: 0.8rem;
@@ -369,4 +370,86 @@ These serve as the fallback; there is no separate default.css file. */
 
 .studio-access-card .pageTitle {
   margin: 1rem 0;
+}
+
+/* The active page gets a distinct marker; its parent section stays quieter. */
+.studio-navigation {
+  --studio-nav-accent: #2457bb;
+}
+
+:root[data-theme='dark'] .studio-navigation,
+:root.dark .studio-navigation {
+  --studio-nav-accent: #a5bfff;
+}
+
+.studio-navigation [data-sidebar='menu-button'][data-active]:not(a) {
+  background: transparent;
+  font-weight: 650;
+}
+
+.studio-navigation a[aria-current='page'] {
+  background: color-mix(in srgb, var(--studio-nav-accent) 14%, transparent);
+  color: var(--sidebar-foreground);
+  box-shadow: inset 3px 0 var(--studio-nav-accent);
+  font-weight: 650;
+}
+
+.studio-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.85rem;
+  min-width: 0;
+  padding: clamp(0.75rem, 2vw, 1.05rem);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--card);
+}
+
+.studio-filters > label {
+  display: grid;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.studio-filter-search {
+  flex: 1 1 15rem;
+}
+
+.studio-filter-search input {
+  width: 100%;
+}
+
+.studio-filter-actions,
+.studio-account-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.studio-result-count,
+.studio-account-meta time {
+  color: var(--muted-foreground);
+  font-size: 0.85rem;
+}
+
+.studio-page .studio-account-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.8rem;
+}
+
+.studio-account-row p {
+  margin: 0.15rem 0 0.5rem;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 520px) {
+  .studio-filter-search,
+  .studio-filter-actions {
+    flex-basis: 100%;
+  }
 }
