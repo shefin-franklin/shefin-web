@@ -285,11 +285,13 @@ export function Form({
   submit,
   label = 'Save changes',
   after,
+  actionsClassName,
 }: {
   children: ReactNode
   label?: string
   submit: (data: FormData) => Promise<unknown>
   after?: () => void
+  actionsClassName?: string
 }) {
   const { Submit } = useContext(FormControls)
   const [busy, setBusy] = useState(false),
@@ -310,14 +312,19 @@ export function Form({
       setBusy(false)
     }
   }
-  return (
-    <form className="form" onSubmit={onSubmit}>
-      {children}
+  const actions = (
+    <>
       <Submit disabled={busy}>
         {busy ? 'Working…' : label}
         <ArrowRight size={15} />
       </Submit>
       <span role="status">{message}</span>
+    </>
+  )
+  return (
+    <form className="form" onSubmit={onSubmit}>
+      {children}
+      {actionsClassName ? <div className={actionsClassName}>{actions}</div> : actions}
     </form>
   )
 }

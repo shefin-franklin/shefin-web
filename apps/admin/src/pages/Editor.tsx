@@ -15,6 +15,8 @@ import DOMPurify from 'dompurify'
 import { api, origins } from '@shefin/api-client'
 import type { Entry } from '@shefin/types'
 import { Form, Field, useData } from '@shefin/ui'
+import { ArrowLeft } from 'lucide-react'
+import './editor.css'
 /** Keep editing and publication controls inside the same entry workflow. */
 export function Editor({
   kind,
@@ -49,6 +51,7 @@ export function Editor({
     content: body,
     contentType: 'markdown',
     editorProps: {
+      attributes: { role: 'textbox', 'aria-multiline': 'true', 'aria-label': 'Body' },
       handleDrop: (view, event) => {
         const file = event.dataTransfer?.files[0]
         if (!file) return false
@@ -110,24 +113,34 @@ export function Editor({
     setBody(d.body)
     storage.current = true
   }
-  const toolbar = (label: string, fn: () => unknown) => (
-    <Button variant="outline" type="button" onClick={fn}>
+  const words = body.trim().split(/\s+/).filter(Boolean).length
+  const toolbar = (label: string, fn: () => unknown, pressed?: boolean) => (
+    <Button
+      variant={pressed ? 'secondary' : 'ghost'}
+      size="sm"
+      type="button"
+      onClick={fn}
+      aria-pressed={pressed}
+    >
       {label}
     </Button>
   )
   return (
     <div
-      className={'panel ' + (full ? 'fullscreen' : '')}
+      className={'studio-entry-editor' + (full ? ' fullscreen' : '')}
       ref={panel}
       onChange={() => {
         mark(true)
         setVersion((v) => v + 1)
       }}
     >
-      <div className="sectionHead">
-        <h2>{entry ? 'Edit entry' : 'New entry'}</h2>
-        <Button variant="outline" onClick={done}>
-          Close
+      <div className="studio-editor-heading">
+        <div>
+          <h2>{entry ? 'Edit entry' : 'New entry'}</h2>
+          {entry && <p>{entry.title}</p>}
+        </div>
+        <Button variant="outline" type="button" onClick={done}>
+          <ArrowLeft aria-hidden="true" /> Back to entries
         </Button>
       </div>
       {backup.data && !storage.current && (
@@ -138,6 +151,7 @@ export function Editor({
       <Form
         key={revision ? JSON.stringify(revision) : 'original'}
         label="Save entry"
+        actionsClassName="studio-editor-save"
         submit={async (d) => {
           const data = {
             ...valuesFrom(d),
@@ -164,166 +178,215 @@ export function Editor({
           return result
         }}
       >
-        <Field name="title" label="Title" value={baseline?.title} />
-        <Field name="slug" label="Custom slug (optional)" value={baseline?.slug} required={false} />
-        <Field
-          name="summary"
-          label="Summary"
-          type="textarea"
-          value={baseline?.summary}
-          required={false}
-        />
-        <label>Body</label>
-        <div className="row">
-          {toolbar('Bold', () => editor?.chain().focus().toggleBold().run())}
-          {toolbar('Italic', () => editor?.chain().focus().toggleItalic().run())}
-          {toolbar('H2', () => editor?.chain().focus().toggleHeading({ level: 2 }).run())}
-          {toolbar('List', () => editor?.chain().focus().toggleBulletList().run())}
-          {toolbar('Tasks', () => editor?.chain().focus().toggleTaskList().run())}
-          {toolbar('Quote', () => editor?.chain().focus().toggleBlockquote().run())}
-          {toolbar('Code', () => editor?.chain().focus().toggleCodeBlock().run())}
-          {toolbar('Table', () => editor?.chain().focus().insertTable({ rows: 2, cols: 2 }).run())}
-          {toolbar('Link', () => {
-            const url = prompt('Enter an HTTPS URL')
-            if (url?.startsWith('https://')) editor?.chain().focus().setLink({ href: url }).run()
-          })}
-          {toolbar('Equation', () => editor?.chain().focus().insertContent('$$x^2$$').run())}
-          {toolbar('Callout', () =>
-            editor
-              ?.chain()
-              .focus()
-              .insertContent('<blockquote><p><strong>Note</strong></p><p></p></blockquote>')
-              .run(),
-          )}
-          {toolbar('Undo', () => editor?.commands.undo())}
-          {toolbar('Redo', () => editor?.commands.redo())}
-          {toolbar('Preview', () => setPreview(!preview))}
-          {toolbar('Fullscreen', () => setFull(!full))}
+        <div className="studio-editor-grid">
+          <section className="studio-editor-fields" aria-label="Entry content">
+            <Field name="title" label="Title" value={baseline?.title} />
+            <Field
+              name="summary"
+              label="Summary"
+              type="textarea"
+              value={baseline?.summary}
+              required={false}
+            />
+            <div className="studio-editor-composer">
+              <div className="studio-editor-bar">
+                <h3>Body</h3>
+                <div className="studio-editor-tools" role="group" aria-label="Editor view">
+                  {toolbar('Preview', () => setPreview(!preview), preview)}
+                  {toolbar('Fullscreen', () => setFull(!full), full)}
+                </div>
+              </div>
+              {!preview && (
+                <div
+                  className="studio-editor-tools studio-editor-formatting"
+                  role="group"
+                  aria-label="Text formatting"
+                >
+                  {toolbar('Bold', () => editor?.chain().focus().toggleBold().run())}
+                  {toolbar('Italic', () => editor?.chain().focus().toggleItalic().run())}
+                  {toolbar('H2', () => editor?.chain().focus().toggleHeading({ level: 2 }).run())}
+                  {toolbar('List', () => editor?.chain().focus().toggleBulletList().run())}
+                  {toolbar('Tasks', () => editor?.chain().focus().toggleTaskList().run())}
+                  {toolbar('Quote', () => editor?.chain().focus().toggleBlockquote().run())}
+                  {toolbar('Code', () => editor?.chain().focus().toggleCodeBlock().run())}
+                  {toolbar('Table', () =>
+                    editor?.chain().focus().insertTable({ rows: 2, cols: 2 }).run(),
+                  )}
+                  {toolbar('Link', () => {
+                    const url = prompt('Enter an HTTPS URL')
+                    if (url?.startsWith('https://'))
+                      editor?.chain().focus().setLink({ href: url }).run()
+                  })}
+                  {toolbar('Equation', () =>
+                    editor?.chain().focus().insertContent('$$x^2$$').run(),
+                  )}
+                  {toolbar('Callout', () =>
+                    editor
+                      ?.chain()
+                      .focus()
+                      .insertContent('<blockquote><p><strong>Note</strong></p><p></p></blockquote>')
+                      .run(),
+                  )}
+                  {toolbar('Undo', () => editor?.commands.undo())}
+                  {toolbar('Redo', () => editor?.commands.redo())}
+                </div>
+              )}
+              {preview ? (
+                <article
+                  className="reading"
+                  dangerouslySetInnerHTML={{
+                    __html: DOMPurify.sanitize(marked.parse(body, { async: false })),
+                  }}
+                />
+              ) : (
+                <div className="editor">
+                  <EditorContent editor={editor} />
+                </div>
+              )}
+              <div className="studio-editor-count">
+                {words} {words === 1 ? 'word' : 'words'}
+              </div>
+            </div>
+            <details className="studio-editor-media">
+              <summary>Media and Markdown</summary>
+              <div className="studio-editor-fields">
+                <label>
+                  Insert media
+                  <NativeSelect
+                    defaultValue=""
+                    onChange={(e) => {
+                      if (e.target.value)
+                        editor
+                          ?.chain()
+                          .focus()
+                          .setImage({
+                            src: e.target.value,
+                            alt: media.data?.find((m) => m.url === e.target.value)?.alt,
+                          })
+                          .run()
+                      e.target.value = ''
+                    }}
+                  >
+                    <option value="">Choose an image</option>
+                    {media.data?.map((m) => (
+                      <option key={m.url} value={m.url}>
+                        {m.title}
+                      </option>
+                    ))}
+                  </NativeSelect>
+                </label>
+                <label>
+                  Import Markdown
+                  <Input
+                    type="file"
+                    accept=".md,.txt"
+                    onChange={async (e) => {
+                      const f = e.target.files?.[0]
+                      if (f && f.size <= 180000)
+                        editor?.commands.setContent(await f.text(), { contentType: 'markdown' })
+                    }}
+                  />
+                </label>
+                {toolbar('Export Markdown', () => {
+                  const a = document.createElement('a')
+                  a.href = URL.createObjectURL(new Blob([body]))
+                  a.download = (baseline?.slug || 'draft') + '.md'
+                  a.click()
+                  setTimeout(() => URL.revokeObjectURL(a.href), 1000)
+                })}
+              </div>
+            </details>
+          </section>
+          <section className="studio-editor-options" aria-labelledby="publication-settings">
+            <h3 id="publication-settings">Publication settings</h3>
+            <Field
+              name="slug"
+              label="Custom slug (optional)"
+              value={baseline?.slug}
+              required={false}
+            />
+            <label>
+              Publication state
+              <NativeSelect name="status" defaultValue={baseline?.status || 'draft'}>
+                {[
+                  'draft',
+                  'review',
+                  'scheduled',
+                  'published',
+                  'unlisted',
+                  'archived',
+                  'trashed',
+                ].map((s) => (
+                  <option key={s}>{s}</option>
+                ))}
+              </NativeSelect>
+            </label>
+            <label>
+              Publication time
+              <Input
+                type="datetime-local"
+                name="publishAt"
+                defaultValue={
+                  baseline?.publishAt
+                    ? new Date(
+                        Date.parse(baseline.publishAt) -
+                          new Date(baseline.publishAt).getTimezoneOffset() * 60000,
+                      )
+                        .toISOString()
+                        .slice(0, 16)
+                    : ''
+                }
+              />
+            </label>
+            <details className="studio-editor-details">
+              <summary>Organization and cover</summary>
+              <div className="studio-editor-fields">
+                {(['category', 'series', 'author', 'cover', 'alt', 'order'] as const).map((k) => (
+                  <Field
+                    key={k}
+                    name={k}
+                    label={
+                      {
+                        cover: 'Cover image URL',
+                        alt: 'Cover image description',
+                        order: 'Display order',
+                        category: 'Category',
+                        series: 'Series',
+                        author: 'Author',
+                      }[k]
+                    }
+                    value={String(baseline?.[k] || '')}
+                    required={false}
+                  />
+                ))}
+                <Field
+                  name="tags"
+                  label="Tags (comma-separated)"
+                  value={baseline?.tags.join(', ')}
+                  required={false}
+                />
+              </div>
+            </details>
+            <label>
+              <Checkbox name="featured" defaultChecked={baseline?.featured} />
+              Featured
+            </label>
+            <label>
+              <Checkbox name="commentsEnabled" defaultChecked={baseline?.commentsEnabled ?? true} />
+              Allow comments
+            </label>
+            <Attributes kind={kind} values={baseline?.fields || {}} />
+          </section>
         </div>
-        {preview ? (
-          <article
-            className="reading"
-            dangerouslySetInnerHTML={{
-              __html: DOMPurify.sanitize(marked.parse(body, { async: false })),
-            }}
-          />
-        ) : (
-          <div className="editor">
-            <EditorContent editor={editor} />
-          </div>
+        {saved && (
+          <p className="studio-editor-draft-status" role="status">
+            {saved}
+          </p>
         )}
-        <small>
-          {body.trim().split(/\s+/).filter(Boolean).length} words ·{' '}
-          {Math.max(1, Math.ceil(body.split(/\s+/).length / 220))} min read
-        </small>
-        <label>
-          Insert media
-          <NativeSelect
-            defaultValue=""
-            onChange={(e) => {
-              if (e.target.value)
-                editor
-                  ?.chain()
-                  .focus()
-                  .setImage({
-                    src: e.target.value,
-                    alt: media.data?.find((m) => m.url === e.target.value)?.alt,
-                  })
-                  .run()
-              e.target.value = ''
-            }}
-          >
-            <option value="">Choose an image</option>
-            {media.data?.map((m) => (
-              <option key={m.url} value={m.url}>
-                {m.title}
-              </option>
-            ))}
-          </NativeSelect>
-        </label>
-        <label>
-          Import Markdown
-          <Input
-            type="file"
-            accept=".md,.txt"
-            onChange={async (e) => {
-              const f = e.target.files?.[0]
-              if (f && f.size <= 180000)
-                editor?.commands.setContent(await f.text(), { contentType: 'markdown' })
-            }}
-          />
-        </label>
-        {toolbar('Export Markdown', () => {
-          const a = document.createElement('a')
-          a.href = URL.createObjectURL(new Blob([body]))
-          a.download = (baseline?.slug || 'draft') + '.md'
-          a.click()
-          setTimeout(() => URL.revokeObjectURL(a.href), 1000)
-        })}
-        <label>
-          Publication state
-          <NativeSelect name="status" defaultValue={baseline?.status || 'draft'}>
-            {['draft', 'review', 'scheduled', 'published', 'unlisted', 'archived', 'trashed'].map(
-              (s) => (
-                <option key={s}>{s}</option>
-              ),
-            )}
-          </NativeSelect>
-        </label>
-        <label>
-          Publication time
-          <Input
-            type="datetime-local"
-            name="publishAt"
-            defaultValue={
-              baseline?.publishAt
-                ? new Date(
-                    Date.parse(baseline.publishAt) -
-                      new Date(baseline.publishAt).getTimezoneOffset() * 60000,
-                  )
-                    .toISOString()
-                    .slice(0, 16)
-                : ''
-            }
-          />
-        </label>
-        {(['category', 'series', 'author', 'cover', 'alt', 'order'] as const).map((k) => (
-          <Field
-            key={k}
-            name={k}
-            label={
-              {
-                cover: 'Cover image URL',
-                alt: 'Cover image description',
-                order: 'Display order',
-                category: 'Category',
-                series: 'Series',
-                author: 'Author',
-              }[k]
-            }
-            value={String(baseline?.[k] || '')}
-            required={false}
-          />
-        ))}
-        <Field
-          name="tags"
-          label="Tags (comma-separated)"
-          value={baseline?.tags.join(', ')}
-          required={false}
-        />
-        <label>
-          <Checkbox name="featured" defaultChecked={baseline?.featured} />
-          Featured
-        </label>
-        <label>
-          <Checkbox name="commentsEnabled" defaultChecked={baseline?.commentsEnabled ?? true} />
-          Allow comments
-        </label>
-        <Attributes kind={kind} values={baseline?.fields || {}} />
-        <p role="status">{saved}</p>
       </Form>
-      {entry && (
-        <>
+      {entry && (kind === 'posts' || Boolean(revisions.data?.length)) && (
+        <details className="studio-editor-history">
+          <summary>Private preview and revisions</summary>
           {kind === 'posts' && (
             <Form
               label="Create private preview link"
@@ -351,7 +414,7 @@ export function Editor({
               Restore {new Date(r.createdAt).toLocaleString()}
             </Button>
           ))}
-        </>
+        </details>
       )}
     </div>
   )

@@ -39,3 +39,189 @@
 .identity-entry .stack > form {
   flex-basis: 100%;
 }
+
+.identity-security-section,
+.identity-security {
+  min-width: 0;
+}
+
+.identity-security {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.identity-security-heading,
+.identity-security-card > summary,
+.identity-security-activity li {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+}
+
+.identity-security-heading {
+  flex-wrap: wrap;
+  justify-content: space-between;
+  margin-bottom: 0.35rem;
+}
+
+.identity-security-heading h2 {
+  margin: 0;
+  font-size: clamp(1.4rem, 3vw, 1.85rem);
+}
+
+.identity-security-sessions {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.45rem 0.7rem;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+}
+
+.identity-security-card {
+  margin: 0;
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+  background: var(--paper);
+}
+
+.identity-security-card > summary {
+  padding: 1rem;
+  cursor: pointer;
+  list-style: none;
+}
+
+.identity-security-card > summary::-webkit-details-marker {
+  display: none;
+}
+
+.identity-security-card > summary svg {
+  flex-shrink: 0;
+  color: var(--muted);
+}
+
+.identity-security-card h3,
+.identity-security-card h4 {
+  margin: 0;
+  font-size: 0.95rem;
+}
+
+.identity-security-status {
+  margin-inline-start: auto;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.identity-security-chevron {
+  margin-inline-start: auto;
+}
+
+.identity-security-status + .identity-security-chevron {
+  margin-inline-start: 0;
+}
+
+.identity-security-card[open] .identity-security-chevron {
+  rotate: 180deg;
+}
+
+.identity-security-content {
+  display: grid;
+  justify-items: start;
+  gap: 0.75rem;
+  padding: 1rem;
+  border-top: 1px solid var(--line);
+}
+
+.identity-security-content p {
+  margin: 0;
+}
+
+.identity-security-content .form {
+  width: min(100%, 31rem);
+}
+
+.identity-security-secret {
+  max-width: 100%;
+  margin: 0;
+  padding: 0.7rem;
+  border-radius: 0.45rem;
+  background: var(--soft);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.identity-security-email {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  width: 100%;
+  gap: 1.35rem;
+}
+
+.identity-security-email h4 {
+  margin-bottom: 0.65rem;
+}
+
+.identity-security-activity {
+  width: 100%;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.identity-security-activity li {
+  flex-wrap: wrap;
+  justify-content: space-between;
+  padding-block: 0.55rem;
+  text-transform: capitalize;
+}
+
+.identity-security-activity li + li {
+  border-top: 1px solid var(--line);
+}
+
+.identity-security-activity time {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.identity-account-heading .pageTitle {
+  margin-block: clamp(1.5rem, 4vw, 3rem) 1.5rem;
+  padding: 0;
+}
+
+.identity-account-heading .pageTitle h1 {
+  font-size: clamp(1.85rem, 4vw, 2.65rem);
+  overflow-wrap: anywhere;
+}
+
+.identity-account-layout.sidebarLayout aside.sidebar {
+  background: var(--paper);
+  color: var(--ink);
+  border-color: var(--line);
+  box-shadow: none;
+}
+
+.identity-account-layout.sidebarLayout .sidebar :is(.railTitle, .railToggle) {
+  background: transparent;
+  color: var(--ink);
+  border-color: var(--line);
+}
+
+.identity-account-layout.sidebarLayout .sidebar .sidebarGroup {
+  border-color: var(--line);
+}
+
+.identity-account-layout.sidebarLayout .sidebar a {
+  color: var(--muted);
+  text-transform: capitalize;
+}
+
+.identity-account-layout.sidebarLayout .sidebar a:hover,
+.identity-account-layout.sidebarLayout .sidebar a.active {
+  background: var(--soft);
+  color: var(--ink);
+}
+
+.identity-account-layout.sidebarLayout .sidebar :focus-visible {
+  outline-color: currentColor;
+}

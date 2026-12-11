@@ -89,17 +89,19 @@ export function Account() {
   const u = q.data
   return (
     <>
-      <Title kicker="Account" title={u.name}>
-        {u.email}
-      </Title>
-      <div className="sidebarLayout">
+      <div className="identity-account-heading">
+        <Title kicker="Account" title={u.name}>
+          {u.email}
+        </Title>
+      </div>
+      <div className="sidebarLayout identity-account-layout">
         <Sidebar label="Account navigation">
           {Object.entries(accountLinks).map(([s, Icon]) => (
             <NavLink key={s} to={'/account/' + s}>
               <Icon size={16} aria-hidden="true" /> {s}
             </NavLink>
           ))}
-          {u.role !== 'user' && <a href={origins.admin}>Administration ↗</a>}
+          {u.role !== 'user' && <a href={origins.admin}>Administration</a>}
           <Form
             label="Sign out"
             submit={() => api('/auth/logout', 'POST')}
@@ -108,7 +110,7 @@ export function Account() {
             {null}
           </Form>
         </Sidebar>
-        <section className="panel">
+        <section className={seg === 'security' ? 'identity-security-section' : 'panel'}>
           {seg === 'profile' ? (
             <>
               <Form

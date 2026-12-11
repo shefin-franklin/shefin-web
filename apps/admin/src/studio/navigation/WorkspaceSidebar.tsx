@@ -66,11 +66,16 @@ function WorkspaceAccount({ user }: { user: SidebarUser }) {
           </DropdownMenu.Trigger>
           <DropdownMenu.Portal>
             <DropdownMenu.Content
-              className={sidebarPopup + ' min-w-56'}
+              className={sidebarPopup + ' min-w-60 p-1.5'}
               side={isMobile ? 'top' : 'right'}
               align="end"
-              sideOffset={4}
+              sideOffset={8}
+              collisionPadding={12}
             >
+              <DropdownMenu.Label className="px-2 py-1.5 text-xs font-medium text-muted-foreground">
+                Account settings
+              </DropdownMenu.Label>
+              <DropdownMenu.Separator className="my-1 h-px bg-border" />
               <DropdownMenu.Item asChild className={sidebarPopupItem}>
                 <a href={origins.auth + '/account'}>
                   <CircleUser size={16} aria-hidden="true" /> Account
@@ -78,12 +83,12 @@ function WorkspaceAccount({ user }: { user: SidebarUser }) {
               </DropdownMenu.Item>
               <DropdownMenu.Item asChild className={sidebarPopupItem}>
                 <a href={origins.auth + '/account/security'}>
-                  <ShieldCheck size={16} aria-hidden="true" /> Security
+                  <ShieldCheck size={16} aria-hidden="true" /> Account security
                 </a>
               </DropdownMenu.Item>
               <DropdownMenu.Item asChild className={sidebarPopupItem}>
                 <a href={origins.auth + '/account/sessions'}>
-                  <Monitor size={16} aria-hidden="true" /> Sessions
+                  <Monitor size={16} aria-hidden="true" /> Active sessions
                 </a>
               </DropdownMenu.Item>
             </DropdownMenu.Content>

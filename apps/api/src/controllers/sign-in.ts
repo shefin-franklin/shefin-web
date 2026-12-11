@@ -25,6 +25,7 @@ export const publicUser = (u: InstanceType<typeof User>, mfa = false) => ({
   role: u.role,
   newsletter: u.newsletter,
   mfaEnabled: mfaEnabled(),
+  mfaEnrolled: Boolean(u.totp),
   mfa,
 })
 export async function signIn(

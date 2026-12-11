@@ -36,6 +36,12 @@ test('privileged SSO, editor, publication and real public article', async ({ pag
   await page.getByLabel('Title', { exact: true }).fill(title)
   await page.getByLabel('Summary', { exact: true }).fill('A test of the publishing workflow.')
   await page.locator('.tiptap').fill('A live article from the integration test.')
+  await page.getByRole('button', { name: 'Preview', exact: true }).click()
+  await expect(
+    page.getByText('A live article from the integration test.', { exact: true }),
+  ).toBeVisible()
+  await page.getByRole('button', { name: 'Preview', exact: true }).click()
+  await page.getByText('Organization and cover', { exact: true }).click()
   await page.getByLabel('Category', { exact: true }).fill('Computing')
   await page.getByLabel('Publication state').selectOption('published')
   await page.getByRole('button', { name: 'Save entry' }).click()
@@ -115,4 +121,19 @@ test('privileged SSO, editor, publication and real public article', async ({ pag
       expect.objectContaining({ subject: 'Typography ' + device, notes: 'Saved internal note.' }),
     ]),
   )
+  if (device === 'mobile') await page.getByRole('button', { name: 'Workspace navigation' }).click()
+  await page.getByRole('button', { name: 'Account settings' }).click()
+  await page.getByRole('menuitem', { name: 'Account security' }).click()
+  await expect(page.getByRole('heading', { name: 'Account security', exact: true })).toBeVisible()
+  const authenticator = page
+    .locator('details')
+    .filter({ has: page.getByRole('heading', { name: 'Authenticator', exact: true }) })
+  await expect(authenticator.locator('summary')).toContainText('Enabled')
+  await authenticator.locator('summary').click()
+  await expect(authenticator.getByText(/protected by an authenticator/)).toBeVisible()
+  await expect(authenticator.getByRole('button', { name: 'Start enrollment' })).toHaveCount(0)
+  await page.getByRole('heading', { name: 'Password', exact: true }).click()
+  await expect(page.locator('input[autocomplete="new-password"]')).toBeVisible()
+  await page.getByRole('link', { name: 'Manage sessions' }).click()
+  await expect(page.getByRole('heading', { name: 'Active sessions' })).toBeVisible()
 })
