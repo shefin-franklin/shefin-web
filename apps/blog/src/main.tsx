@@ -6,7 +6,10 @@ import { useLocation } from 'react-router-dom'
 import { loginLink, signupLink } from '@shefin/auth-client'
 import { origins } from '@shefin/api-client'
 import type { Identity } from '@shefin/types'
-import './header.css'
+import './styles/journal.css'
+
+// Scope the journal theme to this app while retaining the shared shell.
+document.documentElement.classList.add('journal-site')
 const App = lazy(() => import('./App'))
 
 function JournalAccount() {

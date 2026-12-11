@@ -5,6 +5,7 @@ import { Post } from './pages/Article'
 import { FollowingFeed, Library } from './pages/Library'
 import { Subscription } from './pages/Newsletter'
 
+/** Keep facet routes on the same browse page so filters behave consistently. */
 export default function App() {
   return (
     <Routes>

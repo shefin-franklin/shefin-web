@@ -15,6 +15,7 @@ import DOMPurify from 'dompurify'
 import { api, origins } from '@shefin/api-client'
 import type { Entry } from '@shefin/types'
 import { Form, Field, useData } from '@shefin/ui'
+/** Keep editing and publication controls inside the same entry workflow. */
 export function Editor({
   kind,
   entry,

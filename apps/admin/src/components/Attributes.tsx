@@ -49,6 +49,7 @@ const fields: Record<string, Record<string, string>> = {
   links: { url: 'Link URL' },
   pages: { seoTitle: 'SEO title', metaDescription: 'Meta description' },
 }
+/** Display additional fields based on the selected content kind. */
 export function Attributes({ kind, values }: { kind: string; values: Record<string, string> }) {
   return (
     <details open={kind === 'profile' || kind === 'projects'}>

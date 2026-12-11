@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useData } from '@shefin/ui'
+/** Debounce suggestions independently of search form submission. */
 export function SearchBox({ initial }: { initial: string }) {
   const [text, set] = useState(initial),
     [query, debounce] = useState(initial)

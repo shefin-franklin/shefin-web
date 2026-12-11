@@ -1,10 +1,12 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Loading, Title, Cards, Form, Empty, Feedback, useData } from '@shefin/ui'
+import { Loading, Title, Form, Empty, Feedback, useData } from '@shefin/ui'
 import { api } from '@shefin/api-client'
 import { loginLink } from '@shefin/auth-client'
 import type { Entry, Identity } from '@shefin/types'
+import { ArticleList } from '../components/ArticleList'
 
+/** Category follows are tied to the signed-in account. */
 export function CategoryFollow({ category }: { category?: string }) {
   const me = useData<Identity>('/auth/me')
   const follows = useData<string[]>('/following/categories', !!me.data)
@@ -47,14 +49,14 @@ export function FollowingFeed() {
   const [page, setPage] = useState(1)
   const q = useData<{ items: Entry[]; more: boolean }>('/following/posts?page=' + page)
   return (
-    <>
+    <div className="journal-browse">
       <Title title="Articles from followed categories" />
       {q.error ? (
         <Feedback error={q.error} retry={q.refetch} />
       ) : q.data ? (
         <>
           {q.data.items.length ? (
-            <Cards items={q.data.items} prefix="/posts" />
+            <ArticleList entries={q.data.items} />
           ) : (
             <Empty>No articles on this page.</Empty>
           )}
@@ -64,14 +66,14 @@ export function FollowingFeed() {
       ) : (
         <Loading label="Loading articles…" />
       )}
-    </>
+    </div>
   )
 }
 
 export function Library() {
   const q = useData<Entry[]>('/library/bookmark')
   return (
-    <>
+    <div className="journal-browse">
       <Title title="Bookmarks" />
       <CategoryFollow />
       {q.error ? (
@@ -82,10 +84,10 @@ export function Library() {
           </a>
         </>
       ) : q.data?.length ? (
-        <Cards items={q.data} prefix="/posts" />
+        <ArticleList entries={q.data} />
       ) : (
         <Empty>{q.isPending ? 'Loading…' : 'No bookmarks yet.'}</Empty>
       )}
-    </>
+    </div>
   )
 }

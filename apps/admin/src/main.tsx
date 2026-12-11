@@ -7,6 +7,7 @@ import '@fontsource-variable/geist'
 import '@fontsource-variable/geist-mono'
 import { FormControls, Shell } from '@shefin/ui'
 import './theme.css'
+/** Keep shared forms wired to the Studio controls and theme. */
 const App = lazy(() => import('./App'))
 createRoot(document.getElementById('root')!).render(
   <Shell site="admin">

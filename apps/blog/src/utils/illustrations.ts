@@ -1,3 +1,4 @@
+/** Enhance sanitized article markup and return a cleanup for every DOM change. */
 export function enrichIllustrations(element: HTMLElement, zoom: (image: HTMLImageElement) => void) {
   const cleanups: (() => void)[] = []
   for (const img of element.querySelectorAll('img')) {

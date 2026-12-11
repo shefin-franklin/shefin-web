@@ -43,6 +43,17 @@ export const workspaceGroups = [
   },
 ]
 
-// Keep the display and search labels in sync with the route slugs.
-export const pageLabel = (path: string) =>
-  path.slice(path.lastIndexOf('/') + 1).replaceAll('-', ' ')
+const pageNames: Record<string, string> = {
+  '/': 'Overview',
+  '/content/posts': 'Articles',
+  '/jobs': 'Delivery queue',
+  '/templates': 'Email templates',
+  '/usage': 'Service usage',
+  '/email-logs': 'Email logs',
+}
+
+/** The breadcrumb, page heading and sidebar use the same labels. */
+export function pageLabel(path: string) {
+  const slug = path.split('/').filter(Boolean).at(-1)?.replaceAll('-', ' ') || 'Overview'
+  return pageNames[path] ?? slug.charAt(0).toUpperCase() + slug.slice(1)
+}

@@ -9,6 +9,7 @@ import { Empty, Feedback, Field, Form, useData } from '@shefin/ui'
 
 const statuses = ['unread', 'read', 'archived', 'starred', 'spam']
 
+/** Keep inquiry review and status updates in the inbox. */
 export function Inbox() {
   const [params, setParams] = useSearchParams()
   const page = Math.max(1, Number(params.get('page')) || 1)

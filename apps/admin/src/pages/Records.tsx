@@ -4,6 +4,7 @@ import { Card, CardContent } from '../studio/ui/card'
 import { api } from '@shefin/api-client'
 import { Loading, Form, Field, Feedback, Empty, useData } from '@shefin/ui'
 type Row = Record<string, string | boolean | number>
+/** Reuse record browsing for collections that share the same admin list API. */
 export function Records({ name }: { name: string }) {
   const q = useData<Row[]>('/admin/' + name)
   return (
