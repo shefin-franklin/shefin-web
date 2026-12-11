@@ -651,3 +651,24 @@
     translate: 0 0;
   }
 }
+
+.studio-account-sections {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  padding-block: 0.25rem 0.75rem;
+  margin-bottom: 1rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.studio-account-delete {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.studio-account-delete button {
+  background: var(--destructive);
+  color: var(--destructive-foreground, white);
+}

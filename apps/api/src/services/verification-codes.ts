@@ -1,6 +1,6 @@
 import { randomInt } from 'node:crypto'
 import { Code } from '../models/models.js'
-import { digest, fail, mail, reserve } from '../middleware/core.js'
+import { digest, fail, mail, origins, reserve } from '../middleware/core.js'
 export async function issue(address: string, purpose: string) {
   await reserve(
     'otp:' + digest(address) + ':' + new Date().toISOString().slice(0, 10),
@@ -24,9 +24,11 @@ export async function issue(address: string, purpose: string) {
       { upsert: true },
     )
   } catch (e) {
-    if ((e as { code: number }).code === 11000) return
+    if ((e as { code: number }).code === 11000) return false
     throw e
   }
+  const resetLink = new URL('/reset-password', origins.auth)
+  resetLink.hash = new URLSearchParams({ email: address, code: otp }).toString()
   try {
     await mail(
       address,
@@ -40,12 +42,15 @@ export async function issue(address: string, purpose: string) {
         '. It expires in ' +
         Math.ceil(Number(process.env.OTP_TTL_SECONDS || 300) / 60) +
         ' minutes.',
+      'account',
+      purpose === 'reset' ? { url: resetLink.href, label: 'Reset your password' } : undefined,
     )
   } catch (error) {
     if ((error as { deliveryRejected?: boolean }).deliveryRejected)
       await Code.deleteOne({ email: address, purpose, digest: hash, lastSent: new Date(now) })
     throw error
   }
+  return true
 }
 export async function consume(address: string, purpose: string, otp: string) {
   const filter = { email: address, purpose, attempts: { $lt: 5 }, expires: { $gt: new Date() } },

@@ -308,3 +308,22 @@
     display: none;
   }
 }
+
+.journal-article .journal-engagement,
+.journal-article .journal-neighbors {
+  font-size: 0.875rem;
+}
+
+.journal-neighbors .card {
+  padding: 0.75rem 1rem;
+  text-decoration: none;
+}
+
+.journal-neighbors .card h3 {
+  font-size: 1rem;
+  margin: 0.3rem 0 0;
+}
+
+.journal-article textarea[name='body'] {
+  min-height: 5rem;
+}

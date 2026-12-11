@@ -125,6 +125,82 @@ export async function seed() {
       featured: true,
     },
     {
+      kind: 'tags',
+      slug: 'debugging',
+      title: 'Debugging',
+      summary: 'Repeatable ways to narrow down a bug.',
+    },
+    {
+      kind: 'tags',
+      slug: 'web-development',
+      title: 'Web development',
+      summary: 'Notes about building and testing websites.',
+    },
+    {
+      kind: 'posts',
+      slug: 'testing-the-edges-of-a-function',
+      title: 'Testing the edges of a function',
+      summary: 'Use a few deliberate inputs to check what a small function promises.',
+      author: owner.name,
+      category: 'computer-science',
+      series: 'first-year-notes',
+      tags: ['fundamentals', 'debugging'],
+      body: `## Start with the contract
+
+Suppose a function counts how many integers in a list are positive. Decide how zero is handled before writing the test. Here, only values greater than zero count.
+
+| Input | Expected |
+| --- | ---: |
+| Empty list | 0 |
+| -2, 0, 4 | 1 |
+| 1, 2, 3 | 3 |
+
+## Check one failure at a time
+
+Temporarily replace \`>\` with \`>=\`. The mixed-input test should catch the change. If it passes, check that the test actually calls your function and compares the returned value.`,
+    },
+    {
+      kind: 'posts',
+      slug: 'from-draft-to-published',
+      title: 'From draft to published',
+      summary:
+        'A look at how the Shefin.dev journal keeps its public article list separate from the editor.',
+      author: owner.name,
+      category: 'computer-science',
+      tags: ['web-development'],
+      body: `## Write and preview
+
+Studio stores the entry and its publication state together. Markdown works for most articles. HTML mode is available when an author needs markup such as a disclosure or a table.
+
+## Publish and verify
+
+Publish the entry, then open its public URL to check the title, links and reading layout. Draft and review entries stay out of the public feed. When editing an existing article, use its revision history to recover the previous text if needed.`,
+    },
+    {
+      kind: 'posts',
+      slug: 'debugging-with-a-minimal-example',
+      title: 'Debugging with a minimal example',
+      summary: 'Reduce an unexpected result to an input you can reproduce and explain.',
+      author: owner.name,
+      category: 'computer-science',
+      series: 'first-year-notes',
+      tags: ['debugging'],
+      body: `## Reproduce the symptom
+
+Write down the input, the result you expected and what happened instead. If the bug occurs in a list of twenty values, try halving the list. Repeat until removing another value makes the bug disappear.
+
+## Turn the example into a check
+
+Once you understand the cause, keep the reduced input as a regression test. A short example makes the next failure easier to diagnose.`,
+    },
+    {
+      kind: 'links',
+      slug: 'mdn-web-docs',
+      title: 'MDN Web Docs',
+      summary: 'A reference for HTML, CSS and browser APIs.',
+      fields: { url: 'https://developer.mozilla.org/en-US/' },
+    },
+    {
       kind: 'pages',
       slug: 'privacy',
       title: 'Privacy',

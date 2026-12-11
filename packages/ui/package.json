@@ -9,6 +9,7 @@
     "./studio-theme.css": "./src/studio-theme.css"
   },
   "dependencies": {
+    "dompurify": "^3",
     "react": "^19",
     "react-dom": "^19",
     "react-router-dom": "^7",

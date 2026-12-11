@@ -1,3 +1,4 @@
+export { EntryBody } from './EntryBody'
 import { Loading } from './sidebar'
 export { Sidebar, Loading } from './sidebar'
 import { imageUrl } from '@shefin/utils'
@@ -175,7 +176,7 @@ function Layout({ site, children, headerActions }: ShellProps) {
           </div>
         </div>
       </header>
-      <main id="main" className="frame">
+      <main id="main" className="frame" data-site={site}>
         <Suspense fallback={<Loading />}>
           {maintenance ? (
             <Title title="Under maintenance">Please check back soon.</Title>

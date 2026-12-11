@@ -121,7 +121,13 @@ export async function reserve(key: string, max: number, expires: Date) {
     throw e
   }
 }
-export async function mail(to: string, subject: string, body: string, kind = 'account') {
+export async function mail(
+  to: string,
+  subject: string,
+  body: string,
+  kind = 'account',
+  link?: Parameters<typeof template>[2],
+) {
   const env = process.env
   if (!env.MAILTRAP_API_TOKEN || !env.MAIL_FROM_ADDRESS)
     fail(503, 'Email delivery needs configuration.')
@@ -154,7 +160,7 @@ export async function mail(to: string, subject: string, body: string, kind = 'ac
     body: JSON.stringify({
       from: { email: env.MAIL_FROM_ADDRESS, name: env.MAIL_FROM_NAME || 'Shefin.dev' },
       to: [{ email: to }],
-      ...template(subject, body),
+      ...template(subject, body, link),
     }),
   }).catch(async () => {
     await MailLog.create({ kind, status: 'unknown' })

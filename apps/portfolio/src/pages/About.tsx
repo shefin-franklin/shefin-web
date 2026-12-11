@@ -1,3 +1,4 @@
+import { EntryBody } from '@shefin/ui'
 import { Link } from 'react-router-dom'
 import { ArrowRight } from 'lucide-react'
 import { Title } from '@shefin/ui'
@@ -15,7 +16,7 @@ export function About() {
         <p>
           {p.degree} · {p.year}
         </p>
-        <p>{p.body}</p>
+        <EntryBody entry={p} />
         {[
           ['interests', 'Interests'],
           ['goals', 'Learning goals'],

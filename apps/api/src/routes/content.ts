@@ -1,3 +1,4 @@
+import sanitizeHtml from 'sanitize-html'
 import { queueArticle } from '../services/jobs.js'
 import { Router } from 'express'
 import { z } from 'zod'
@@ -267,8 +268,26 @@ manage.get('/content/:kind', async (req, res) => {
       .limit(30),
   )
 })
+function parseEntry(input: unknown) {
+  const value = entry.parse(input)
+  if (value.bodyFormat === 'html') {
+    value.body = sanitizeHtml(value.body, {
+      allowedTags: [...sanitizeHtml.defaults.allowedTags, 'img', 'details', 'summary'],
+      allowedAttributes: {
+        a: ['href', 'title'],
+        img: ['src', 'alt', 'title', 'width', 'height'],
+        td: ['colspan', 'rowspan'],
+        th: ['colspan', 'rowspan', 'scope'],
+      },
+      allowedSchemes: ['https', 'http', 'mailto'],
+      allowProtocolRelative: false,
+    })
+  }
+  return value
+}
+
 manage.post('/content/:kind', async (req, res) => {
-  const v = entry.parse(req.body),
+  const v = parseEntry(req.body),
     k = kind.parse(req.params.kind)
   const base = slugFor(v.slug || v.title)
   for (let i = 0; i < 10; i++) {
@@ -304,7 +323,7 @@ manage.post('/content/:kind', async (req, res) => {
   fail(409, 'Choose another slug.')
 })
 manage.put('/content/:kind/:id', async (req, res) => {
-  const v = entry.parse(req.body)
+  const v = parseEntry(req.body)
   const doc = await Content.findOne({
     _id: req.params.id,
     kind: kind.parse(req.params.kind),

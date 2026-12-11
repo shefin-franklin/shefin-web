@@ -17,10 +17,13 @@ export const authRoutes: Record<string, string> = {
   'verify-login': 'Sign in with MFA',
 }
 export function SignIn() {
-  const route = useLocation().pathname.slice(1) || 'login',
+  const location = useLocation()
+  const route = location.pathname.slice(1) || 'login',
     navigate = useNavigate(),
     [p] = useSearchParams(),
     client = useQueryClient()
+  const reset = new URLSearchParams(route === 'reset-password' ? location.hash.slice(1) : '')
+  const resetCode = reset.get('code') || ''
   const login = route === 'login' || route === 'verify-login'
   const destination = destinationParams(p)
   const verify = route === 'verify-email'
@@ -58,12 +61,17 @@ export function SignIn() {
             navigate(
               authPath(route === 'forgot-password' ? '/reset-password' : '/verify-email', params),
             )
-          } else navigate(linkTo('/login'))
+          } else navigate(linkTo('/login'), { replace: route === 'reset-password' })
           return result
         }}
       >
         {route === 'register' && <Field name="name" label="Display name" />}
-        <Field name="email" label="Email address" type="email" value={p.get('email') || ''} />
+        <Field
+          name="email"
+          label="Email address"
+          type="email"
+          value={reset.get('email') || p.get('email') || ''}
+        />
         {(login || route === 'register' || route === 'reset-password') && (
           <label>
             Password
@@ -85,6 +93,7 @@ export function SignIn() {
               autoComplete="one-time-code"
               pattern={login ? '[0-9]{6}|[a-zA-Z0-9_\\-]{16}' : '[0-9]{6}'}
               name="code"
+              defaultValue={/^\d{6}$/.test(resetCode) ? resetCode : undefined}
               required={!login}
             />
           </label>

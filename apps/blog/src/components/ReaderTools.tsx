@@ -41,7 +41,7 @@ export function Neighbors({ id }: { id: string }) {
     )
   return (
     <>
-      <p>
+      <p className="journal-engagement">
         {counts.data &&
           counts.data.views +
             ' views · ' +
@@ -50,7 +50,7 @@ export function Neighbors({ id }: { id: string }) {
             counts.data.comments +
             ' comments'}
       </p>
-      <div className="row">
+      <div className="row journal-neighbors">
         {Object.entries(q.data || {}).map(
           ([k, v]) =>
             v && (

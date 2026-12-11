@@ -63,6 +63,11 @@ export function UserDirectory({ picker = false }: { picker?: boolean }) {
           restoreFocus={() => {
             if (editTrigger.current?.isConnected) editTrigger.current.focus()
           }}
+          onDeleted={() => {
+            setEditing(null)
+            setNotice('Account deleted.')
+            void query.refetch()
+          }}
           onSaved={() => {
             setEditing(null)
             setNotice('Account updated.')
@@ -198,7 +203,7 @@ export function UserDirectory({ picker = false }: { picker?: boolean }) {
                       setEditing(u)
                     }}
                   >
-                    Edit account
+                    Manage account
                   </Button>
                 )}
                 <Form

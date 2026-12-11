@@ -1,3 +1,4 @@
+import { EntryBody } from '@shefin/ui'
 import { useSearchParams } from 'react-router-dom'
 import { Loading, Title, Empty, Cards, useEntries, Feedback } from '@shefin/ui'
 import { api } from '@shefin/api-client'
@@ -53,7 +54,7 @@ export function Collection({ kind, title }: { kind: string; title: string }) {
               <article className="panel" key={e._id}>
                 <h2>{e.title}</h2>
                 <p>{e.summary}</p>
-                <p>{e.body}</p>
+                <EntryBody entry={e} />
                 {safeLink(e.fields?.url) && (
                   <a
                     className="textlink"

@@ -186,3 +186,27 @@
   gap: 0.75rem 1rem;
   margin-top: 1.25rem;
 }
+
+/* Portfolio display headings follow the same scale as the journal and Studio. */
+[data-site='portfolio'] .hero h1,
+[data-site='portfolio'] .pageTitle h1 {
+  font-size: clamp(1.85rem, 3.6vw, 2.85rem);
+  letter-spacing: -0.045em;
+  line-height: 1.12;
+}
+
+[data-site='portfolio'] h2 {
+  font-size: clamp(1.15rem, 2vw, 1.6rem);
+  line-height: 1.25;
+  letter-spacing: -0.025em;
+}
+
+[data-site='portfolio'] .hero .lead,
+[data-site='portfolio'] .pageTitle p,
+[data-site='portfolio'] .reading {
+  font-size: 0.95rem;
+}
+
+[data-site='portfolio'] .pageTitle {
+  padding-block: clamp(1.5rem, 5vw, 3rem) 1rem;
+}

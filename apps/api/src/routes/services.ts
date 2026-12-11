@@ -1,3 +1,5 @@
+import { deleteOrdinaryAccount } from '../services/delete-account.js'
+import { issue } from '../services/verification-codes.js'
 import { getOverview } from '../controllers/overview.js'
 import { enqueue } from '../services/jobs.js'
 import { hashPassword } from '../utils/password.js'
@@ -5,6 +7,7 @@ import { Router } from 'express'
 import { z } from 'zod'
 import { contact, email, password } from '../../../../packages/validation/src/index.js'
 import {
+  Code,
   Inbox,
   Subscriber,
   User,
@@ -207,14 +210,21 @@ const accountUpdate = z
   })
   .refine((updates) => Object.keys(updates).length > 0, 'Provide an account update.')
 
-services.patch('/admin/users/:id', async (req, res) => {
-  const { actor, session: adminSession } = res.locals
-  if (!adminSession.reauth || Date.now() - adminSession.reauth.getTime() > 300000)
+function managedAccountId(id: unknown, locals: import('express').Response['locals']) {
+  const { actor, session } = locals
+  if (!session.reauth || Date.now() - session.reauth.getTime() > 300000)
     fail(403, 'Sign in again to manage accounts.')
-  const id = z
+  const accountId = z
     .string()
     .regex(/^[a-f0-9]{24}$/i)
-    .parse(req.params.id)
+    .parse(id)
+  if (String(actor._id) === accountId.toLowerCase()) fail(403, 'Use your own account settings.')
+  return accountId
+}
+
+services.patch('/admin/users/:id', async (req, res) => {
+  const { actor } = res.locals
+  const id = managedAccountId(req.params.id, res.locals)
   const { password: replacement, ...updates } = accountUpdate.parse(req.body)
   if (
     actor.role !== 'admin' &&
@@ -226,6 +236,7 @@ services.patch('/admin/users/:id', async (req, res) => {
   await db.connection.transaction(async (session) => {
     const user = await User.findOne({ _id: id, role: 'user' }).session(session)
     if (!user) fail(403, 'Only ordinary accounts can be edited here.')
+    const previousEmail = user.email
     const emailChanged = updates.email !== undefined && user.email !== updates.email
     const verified = updates.verified ?? (emailChanged ? false : user.verified)
     const revoke =
@@ -241,7 +252,12 @@ services.patch('/admin/users/:id', async (req, res) => {
     if (revoke) user.authVersion = (user.authVersion || 0) + 1
 
     await user.save({ session })
-    if (revoke) await Session.deleteMany({ user: user._id }).session(session)
+    if (revoke) {
+      await Session.deleteMany({ user: user._id }).session(session)
+      await Code.deleteMany({
+        $or: [{ email: previousEmail }, { purpose: 'change-' + user.id }],
+      }).session(session)
+    }
     const action =
       Object.keys(updates).length === 1 &&
       updates.suspended !== undefined &&
@@ -252,6 +268,76 @@ services.patch('/admin/users/:id', async (req, res) => {
   })
   ok(res)
 })
+services.delete('/admin/users/:id', async (req, res) => {
+  const id = managedAccountId(req.params.id, res.locals)
+  const { actor } = res.locals
+  if (actor.role !== 'admin') fail(403, 'Administrator access required.')
+  const confirmation = email.parse(req.body.email)
+  await db.connection.transaction(async (session) => {
+    const user = await User.findOne({ _id: id, role: 'user' }).session(session)
+    if (!user) fail(404, 'User account unavailable.')
+    if (confirmation !== user.email) fail(400, 'Enter the account email to confirm deletion.')
+    await deleteOrdinaryAccount(user, session)
+    await Audit.create([{ user: actor._id, action: 'account.delete', target: id }], { session })
+  })
+  ok(res)
+})
+
+services.delete('/admin/users/:id/sessions', async (req, res) => {
+  const id = managedAccountId(req.params.id, res.locals)
+  const { actor } = res.locals
+  if (actor.role !== 'admin') fail(403, 'Administrator access required.')
+  await db.connection.transaction(async (session) => {
+    const result = await User.updateOne(
+      { _id: id, role: 'user' },
+      { $inc: { authVersion: 1 } },
+      { session },
+    )
+    if (!result.matchedCount) fail(404, 'User account unavailable.')
+    await Session.deleteMany({ user: id }, { session })
+    await Audit.create([{ user: actor._id, action: 'account.sessions.revoke', target: id }], {
+      session,
+    })
+  })
+  ok(res, 'All active sessions revoked.')
+})
+
+const accountMail = z.discriminatedUnion('action', [
+  z.strictObject({ action: z.literal('verify') }),
+  z.strictObject({ action: z.literal('reset') }),
+  z.strictObject({
+    action: z.literal('message'),
+    subject: z
+      .string()
+      .trim()
+      .min(1)
+      .max(120)
+      .regex(/^[^\r\n]+$/),
+    message: z.string().trim().min(1).max(4000),
+  }),
+])
+
+services.post('/admin/users/:id/email', limit('admin-account-email', 10), async (req, res) => {
+  const id = managedAccountId(req.params.id, res.locals)
+  const { actor } = res.locals
+  if (actor.role !== 'admin') fail(403, 'Administrator access required.')
+  const body = accountMail.parse(req.body)
+  const user = await User.findOne({ _id: id, role: 'user' }).select('email verified suspended')
+  if (!user) fail(404, 'User account unavailable.')
+  if (body.action === 'message') {
+    await mail(user.email, body.subject, body.message, 'admin-message')
+  } else {
+    if (user.suspended) fail(409, 'Reactivate this account before sending a sign-in email.')
+    if (body.action === 'verify' && user.verified) fail(409, 'This email is already verified.')
+    if (body.action === 'reset' && !user.verified)
+      fail(409, 'Verify this email before sending a reset link.')
+    if (!(await issue(user.email, body.action)))
+      fail(429, 'A code was sent recently. Wait a minute before retrying.')
+  }
+  await record(actor._id, 'account.email.' + body.action, id)
+  ok(res, 'Email accepted for delivery.')
+})
+
 services.get('/admin/subscribers', async (_req, res) =>
   ok(res, await Subscriber.find().select('email active createdAt').limit(200)),
 )

@@ -7,6 +7,7 @@ export interface Entry {
   slug: string
   summary: string
   body: string
+  bodyFormat?: 'markdown' | 'html'
   status: string
   publishAt: string
   createdAt: string

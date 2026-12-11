@@ -3,7 +3,8 @@ import { type Request, type Response } from 'express'
 import * as argon from 'argon2'
 import { z } from 'zod'
 import { email, password } from '../../../../packages/validation/src/index.js'
-import { Code, User, Session, Interaction, Application, Comment, db } from '../models/models.js'
+import { deleteOrdinaryAccount } from '../services/delete-account.js'
+import { User, Session, Interaction, Application, Comment, db } from '../models/models.js'
 import { origins, cookie, prod, token, digest, fail, identity, ok } from '../middleware/core.js'
 import { issue, consume } from '../services/verification-codes.js'
 import { signIn, publicUser } from './sign-in.js'
@@ -206,16 +207,6 @@ export async function deleteAccount(req: Request, res: Response) {
   if (user.role !== 'user') fail(403, 'Remove privileged assignments first.')
   if (!(await argon.verify(user.password, z.string().max(128).parse(req.body.password))))
     fail(403, 'Check your password.')
-  await db.connection.transaction(async (session) => {
-    await Session.deleteMany({ user: user._id }, { session })
-    await Interaction.deleteMany({ user: user._id }, { session })
-    await Comment.updateMany(
-      { user: user._id },
-      { $unset: { user: 1 }, $set: { name: 'Deleted account' } },
-      { session },
-    )
-    await Code.deleteMany({ email: user.email }, { session })
-    await User.deleteOne({ _id: user._id }, { session })
-  })
+  await db.connection.transaction((session) => deleteOrdinaryAccount(user, session))
   ok(res)
 }

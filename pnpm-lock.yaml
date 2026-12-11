@@ -493,6 +493,9 @@ importers:
       class-variance-authority:
         specifier: ^0.7
         version: 0.7.1
+      dompurify:
+        specifier: ^3
+        version: 3.5.1
       lucide-react:
         specifier: ^0.577
         version: 0.577.0(react@19.3.1)

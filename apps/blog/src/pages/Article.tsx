@@ -41,16 +41,19 @@ function Article({ entry: e }: { entry: Entry }) {
   }, [pathname, canonical, search, hash, navigate])
   const { html, toc } = useMemo(() => {
     const dom = document.createElement('div')
-    dom.innerHTML = DOMPurify.sanitize(marked.parse(e.body, { async: false }), {
-      FORBID_TAGS: ['form', 'input', 'style', 'iframe'],
-      FORBID_ATTR: ['style'],
-    })
+    dom.innerHTML = DOMPurify.sanitize(
+      e.bodyFormat === 'html' ? e.body : marked.parse(e.body, { async: false }),
+      {
+        FORBID_TAGS: ['form', 'input', 'style', 'iframe'],
+        FORBID_ATTR: ['style'],
+      },
+    )
     const toc = [...dom.querySelectorAll('h2,h3')].map((h, i) => {
       h.id = 'section-' + (i + 1)
       return { id: h.id, text: h.textContent }
     })
     return { html: dom.innerHTML, toc }
-  }, [e.body])
+  }, [e.body, e.bodyFormat])
   useEffect(() => {
     document.title = (e.fields?.seoTitle || e.title) + ' · Shefin.dev'
     const update = () =>
@@ -168,7 +171,7 @@ function Article({ entry: e }: { entry: Entry }) {
           #{t}{' '}
         </Link>
       ))}
-      <div className="actions">
+      <div className="actions journal-engagement">
         {me.data ? (
           <>
             {[
@@ -178,12 +181,12 @@ function Article({ entry: e }: { entry: Entry }) {
               const active = (list as typeof book).data?.some((x) => x._id === e._id) || false
               return (
                 <button
-                  key={String(k)}
+                  key={k === 'like' ? 'Like' : 'Bookmark'}
                   aria-pressed={active}
                   onClick={() => toggle(String(k), !active)}
                 >
                   {active ? 'Remove ' : ''}
-                  {String(k)}
+                  {k === 'like' ? 'Like' : 'Bookmark'}
                 </button>
               )
             })}

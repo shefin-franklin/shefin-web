@@ -1,3 +1,4 @@
+import { EntryBody } from '@shefin/ui'
 import { useEffect } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { Loading, Title, useData, Feedback, NotFound } from '@shefin/ui'
@@ -29,7 +30,7 @@ export function Detail({ kind, fixed }: { kind: string; fixed?: string }) {
       </Title>
       <article className="reading">
         {e.cover && <img src={e.cover} alt={e.alt} />}
-        <p style={{ whiteSpace: 'pre-wrap' }}>{e.body}</p>
+        <EntryBody entry={e} />
         {Object.entries(e.fields || {})
           .filter(([k]) => !['screenshots', 'related'].includes(k))
           .map(([k, v]) => (

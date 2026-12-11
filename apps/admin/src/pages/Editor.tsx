@@ -29,7 +29,12 @@ export function Editor({
   initial?: Entry
   done: () => void
 }) {
-  const [viewMode, setViewMode] = useState<'visual' | 'source' | 'preview'>('visual'),
+  const [viewMode, setViewMode] = useState<'visual' | 'source' | 'preview'>(
+      (initial || entry)?.bodyFormat === 'html' ? 'source' : 'visual',
+    ),
+    [bodyFormat, setBodyFormat] = useState<Entry['bodyFormat']>(
+      (initial || entry)?.bodyFormat || 'markdown',
+    ),
     [full, setFull] = useState(false),
     [body, setBody] = useState((initial || entry)?.body || ''),
     [dirty, mark] = useState(false),
@@ -104,7 +109,7 @@ export function Editor({
         autosave.current = autosave.current.then(async () => {
           if (savingEntry.current) return
           try {
-            await api(draftKey, 'PUT', { ...data, body })
+            await api(draftKey, 'PUT', { ...data, body, bodyFormat })
             status('Draft saved to your account.')
           } catch {
             status('Autosave unavailable. Save manually before leaving.')
@@ -113,7 +118,7 @@ export function Editor({
       }
     }, 900)
     return () => clearTimeout(timer)
-  }, [dirty, body, draftKey, version])
+  }, [dirty, body, bodyFormat, draftKey, version])
   function restoreLocal() {
     const d = backup.data
     if (!d) return
@@ -140,10 +145,41 @@ export function Editor({
         ),
       },
     } as Entry)
-    editor?.commands.setContent(d.body, { contentType: 'markdown' })
-    setBody(d.body)
+    restoreBody(d.body, d.bodyFormat === 'html' ? 'html' : 'markdown')
     storage.current = true
   }
+  function restoreBody(content: string, format: Entry['bodyFormat']) {
+    setBodyFormat(format || 'markdown')
+    setBody(content)
+    setViewMode(format === 'html' ? 'source' : 'visual')
+    if (format !== 'html')
+      editor?.commands.setContent(content, { contentType: 'markdown', emitUpdate: false })
+  }
+
+  function useHtml() {
+    if (bodyFormat !== 'html') {
+      setBody(DOMPurify.sanitize(marked.parse(body, { async: false })))
+      setBodyFormat('html')
+      mark(true)
+    }
+    setViewMode('source')
+  }
+
+  function useMarkdown() {
+    if (bodyFormat === 'html') {
+      if (
+        body.trim() &&
+        !confirm('Convert this HTML to Markdown? HTML-only formatting may be lost.')
+      )
+        return
+      editor?.commands.setContent(DOMPurify.sanitize(body), { emitUpdate: false })
+      setBody(editor?.getMarkdown() || '')
+      setBodyFormat('markdown')
+      mark(true)
+    }
+    setViewMode('source')
+  }
+
   function showView(next: typeof viewMode) {
     if (next === 'visual' && viewMode !== 'visual' && editor?.getMarkdown() !== body)
       editor?.commands.setContent(body, { contentType: 'markdown', emitUpdate: false })
@@ -193,6 +229,7 @@ export function Editor({
           const data = {
             ...valuesFrom(d),
             body,
+            bodyFormat,
             featured: !!d.get('featured'),
             commentsEnabled: !!d.get('commentsEnabled'),
             order: Number(d.get('order') || 0),
@@ -235,11 +272,29 @@ export function Editor({
               <div className="studio-editor-bar">
                 <h3>Body</h3>
                 <div className="studio-editor-tools" role="group" aria-label="Editor view">
-                  {toolbar('Visual', () => showView('visual'), viewMode === 'visual')}
-                  {toolbar('Markdown', () => showView('source'), viewMode === 'source')}
+                  {toolbar(
+                    'Visual',
+                    () => showView('visual'),
+                    viewMode === 'visual',
+                    bodyFormat === 'html',
+                  )}
+                  {toolbar(
+                    'Markdown',
+                    useMarkdown,
+                    bodyFormat !== 'html' && viewMode === 'source',
+                    !editor,
+                  )}
+                  {toolbar('HTML', useHtml, bodyFormat === 'html' && viewMode === 'source')}
                   {toolbar(
                     'Preview',
-                    () => showView(viewMode === 'preview' ? 'visual' : 'preview'),
+                    () =>
+                      showView(
+                        viewMode === 'preview'
+                          ? bodyFormat === 'html'
+                            ? 'source'
+                            : 'visual'
+                          : 'preview',
+                      ),
                     viewMode === 'preview',
                   )}
                   {toolbar(full ? 'Exit fullscreen' : 'Fullscreen', () => setFull(!full), full)}
@@ -326,13 +381,16 @@ export function Editor({
                 <article
                   className="reading"
                   dangerouslySetInnerHTML={{
-                    __html: DOMPurify.sanitize(marked.parse(body, { async: false })),
+                    __html: DOMPurify.sanitize(
+                      bodyFormat === 'html' ? body : marked.parse(body, { async: false }),
+                      { FORBID_TAGS: ['form', 'input', 'style', 'iframe'], FORBID_ATTR: ['style'] },
+                    ),
                   }}
                 />
               ) : viewMode === 'source' ? (
                 <textarea
                   className="studio-editor-source"
-                  aria-label="Markdown source"
+                  aria-label={bodyFormat === 'html' ? 'HTML source' : 'Markdown source'}
                   spellCheck={false}
                   maxLength={180000}
                   value={body}
@@ -345,6 +403,12 @@ export function Editor({
                 <div className="editor">
                   <EditorContent editor={editor} />
                 </div>
+              )}
+              {bodyFormat === 'html' && (
+                <p className="text-sm text-muted-foreground">
+                  Use HTML for headings, links, images, tables and other content. Scripts, forms and
+                  custom styles are removed when saving.
+                </p>
               )}
               <div className="studio-editor-count">
                 {words.toLocaleString()} {words === 1 ? 'word' : 'words'}
@@ -543,8 +607,7 @@ export function Editor({
               key={r._id}
               onClick={() => {
                 setRevision(r.snapshot)
-                editor?.commands.setContent(r.snapshot.body, { contentType: 'markdown' })
-                setBody(r.snapshot.body)
+                restoreBody(r.snapshot.body, r.snapshot.bodyFormat)
               }}
             >
               Restore {new Date(r.createdAt).toLocaleString()}

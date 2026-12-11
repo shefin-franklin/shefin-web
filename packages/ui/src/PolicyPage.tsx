@@ -1,5 +1,6 @@
 import { origins } from '@shefin/api-client'
 import type { Entry } from '@shefin/types'
+import { EntryBody } from './EntryBody'
 import { Empty, Feedback, Loading, Title, useData } from './index'
 
 /** Read the same published policy on each app, with links to the canonical account controls. */
@@ -20,13 +21,15 @@ export function PolicyPage({ kind }: { kind: 'privacy' | 'terms' }) {
         <Feedback error={policy.error} retry={policy.refetch} />
       ) : (
         <article className="panel policy-body">
-          {policy.data.body
-            .trim()
-            .split(/\n\s*\n/)
-            .filter(Boolean)
-            .map((paragraph, index) => (
-              <p key={index}>{paragraph}</p>
-            ))}
+          {policy.data.bodyFormat === 'html' ? (
+            <EntryBody entry={policy.data} />
+          ) : (
+            policy.data.body
+              .trim()
+              .split(/\n\s*\n/)
+              .filter(Boolean)
+              .map((paragraph, index) => <p key={index}>{paragraph}</p>)
+          )}
         </article>
       )}
       <nav className="policy-links" aria-label="Policy links">

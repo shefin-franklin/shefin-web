@@ -10,7 +10,8 @@ export function useOwner() {
     introduction: p?.summary || owner.introduction,
     photo: p?.cover,
     alt: p?.alt,
-    body: p?.body,
+    body: p?.body || '',
+    bodyFormat: p?.bodyFormat,
     attributes: p?.fields || {},
     availability: p?.fields?.availability,
   }

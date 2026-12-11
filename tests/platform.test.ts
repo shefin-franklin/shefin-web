@@ -661,6 +661,68 @@ describe.sequential('centralized platform', () => {
       .send({ email: replacement, password: newPassword })
       .expect(200)
   })
+  it('sends account emails, revokes sessions, and confirms deletion', async () => {
+    const address = 'managed-account@example.invalid'
+    const account = await User.create({
+      email: address,
+      name: 'Managed',
+      password: await hashPassword(pass),
+    })
+    const path = '/admin/users/' + account.id
+    await write(path + '/email', 'admin', cookie)
+      .send({ action: 'verify' })
+      .expect(403)
+    await write(path + '/email', 'admin', root)
+      .send({ action: 'verify' })
+      .expect(200)
+    const verification = mail.at(-1)!.match(/\d{6}/)![0]
+    await write('/auth/verify-email', 'auth', '')
+      .send({ email: address, code: verification })
+      .expect(200)
+    await write(path + '/email', 'admin', root)
+      .send({ action: 'reset' })
+      .expect(200)
+    const link = new URL(mail.at(-1)!.split('Reset your password: ')[1])
+    expect(link.origin).toBe(origins.auth)
+    expect(link.pathname).toBe('/reset-password')
+    const reset = new URLSearchParams(link.hash.slice(1))
+    expect(reset.get('email')).toBe(address)
+    await write('/auth/reset-password', 'auth', '')
+      .send({ email: address, code: reset.get('code'), password: pass })
+      .expect(200)
+    await write(path + '/email', 'admin', root)
+      .send({ action: 'message', subject: 'Account help', message: 'A fixture message.' })
+      .expect(200)
+    expect(mail.at(-1)).toBe('A fixture message.')
+    const login = await write('/auth/login', 'auth', '')
+      .send({ email: address, password: pass })
+      .expect(200)
+    await write(path + '/sessions', 'admin', root, 'delete').expect(200)
+    await read('/auth/me', 'auth', cookieOf(login)).expect(401)
+    await write(path, 'admin', root, 'delete').send({ email: 'wrong@example.invalid' }).expect(400)
+    await write(path, 'admin', root, 'delete').send({ email: address }).expect(200)
+    expect(await User.findById(account.id)).toBeNull()
+    expect(await Code.findOne({ email: address })).toBeNull()
+    expect(await Audit.exists({ action: 'account.delete', target: account.id })).toBeTruthy()
+  })
+
+  it('stores sanitized HTML for public pages', async () => {
+    const result = await write('/admin/content/pages', 'admin', root)
+      .send({
+        title: 'HTML source fixture',
+        status: 'published',
+        bodyFormat: 'html',
+        body: '<details><summary>Example</summary><p style="color: red">Text</p></details><form>Extra</form>',
+      })
+      .expect(200)
+    const publicPage = await read('/content/pages/' + result.body.data.slug).expect(200)
+    expect(publicPage.body.data.bodyFormat).toBe('html')
+    expect(publicPage.body.data.body).toContain(
+      '<details><summary>Example</summary><p>Text</p></details>',
+    )
+    expect(publicPage.body.data.body).not.toContain('<form>')
+  })
+
   it('filters operations logs before paging and preserves the legacy list shape', async () => {
     await MailLog.insertMany(
       Array.from({ length: 26 }, () => ({

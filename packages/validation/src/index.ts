@@ -33,6 +33,7 @@ export const entry = z
     slug: z.string().max(100).optional(),
     summary: z.string().max(2000).default(''),
     body: z.string().max(180000).default(''),
+    bodyFormat: z.enum(['markdown', 'html']).default('markdown'),
     status: state.default('draft'),
     publishAt: z.coerce.date().optional(),
     tags: z.array(z.string().max(60)).max(30).default([]),

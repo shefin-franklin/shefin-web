@@ -60,6 +60,7 @@ const content = new Schema(
     aliases: [String],
     summary: String,
     body: String,
+    bodyFormat: String,
     status: required,
     publishAt: Date,
     tags: [String],
