@@ -14,8 +14,22 @@ test('privileged SSO, editor, publication and real public article', async ({ pag
   await expect(page.getByRole('heading', { name: 'Overview', exact: true })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Editorial queue' })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Last seven days' })).toBeVisible()
-  if (device === 'mobile') await page.getByRole('button', { name: 'Workspace navigation' }).click()
-  await page.getByRole('complementary').getByRole('link', { name: 'Articles', exact: true }).click()
+  await expect(page.getByRole('link', { name: /Scheduled articles/ })).toHaveAttribute(
+    'href',
+    '/content/posts?status=upcoming',
+  )
+  await expect(page.getByRole('link', { name: /Pending comments/ })).toHaveAttribute(
+    'href',
+    '/comments?status=pending',
+  )
+  await expect(page.getByRole('link', { name: /Unread inquiries/ })).toHaveAttribute(
+    'href',
+    '/inbox?status=unread',
+  )
+  await page.getByRole('link', { name: /Article drafts/ }).click()
+  await expect(page).toHaveURL(/status=draft$/)
+  await expect(page.getByLabel('Publication status', { exact: true })).toHaveValue('draft')
+  await page.getByLabel('Publication status', { exact: true }).selectOption('')
   await expect(page.getByRole('heading', { name: 'Articles', exact: true })).toBeVisible()
   await expect(page.getByRole('main')).toHaveCount(1)
   await page.getByRole('button', { name: 'Create entry' }).click()

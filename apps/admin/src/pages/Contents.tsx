@@ -8,12 +8,26 @@ import { api } from '@shefin/api-client'
 import { Loading, Form, Feedback, Empty, useData } from '@shefin/ui'
 import type { Entry } from '@shefin/types'
 const Editor = lazy(() => import('./Editor').then((m) => ({ default: m.Editor })))
+const statusOptions = {
+  draft: 'Draft',
+  review: 'In review',
+  upcoming: 'Upcoming scheduled',
+  scheduled: 'All scheduled',
+  published: 'Published',
+  unlisted: 'Unlisted',
+  archived: 'Archived',
+  trashed: 'Trashed',
+}
+
 /** Remount the editor list when switching content kinds. */
 export function Contents() {
   const { kind = 'posts' } = useParams()
-  return <Entries key={kind} kind={kind} />
+  const [params] = useSearchParams()
+  const requested = params.get('status') ?? ''
+  const status = Object.hasOwn(statusOptions, requested) ? requested : ''
+  return <Entries key={kind + ':' + status} kind={kind} status={status} />
 }
-function Entries({ kind }: { kind: string }) {
+function Entries({ kind, status }: { kind: string; status: string }) {
   const [params, setParams] = useSearchParams()
   const creating = params.get('create') === '1'
   const [selected, select] = useState<string[]>([]),
@@ -22,7 +36,10 @@ function Entries({ kind }: { kind: string }) {
     [page, paginate] = useState(1),
     [search, find] = useState(''),
     q = useData<Entry[]>(
-      '/admin/content/' + kind + '?page=' + page + '&q=' + encodeURIComponent(search),
+      '/admin/content/' +
+        kind +
+        '?' +
+        new URLSearchParams({ page: String(page), q: search, ...(status && { status }) }),
     )
   return edit || creating ? (
     <Suspense fallback={<Loading label="Loading editor…" />}>
@@ -31,7 +48,11 @@ function Entries({ kind }: { kind: string }) {
         entry={edit === 'new' || !edit ? undefined : edit}
         initial={copy || undefined}
         done={() => {
-          if (creating) setParams({}, { replace: true })
+          if (creating) {
+            const next = new URLSearchParams(params)
+            next.delete('create')
+            setParams(next, { replace: true })
+          }
           setEdit(null)
           setCopy(null)
           q.refetch()
@@ -44,17 +65,41 @@ function Entries({ kind }: { kind: string }) {
         <h2>{kind}</h2>
         <Button onClick={() => setEdit('new')}>Create entry</Button>
       </div>
-      <label>
-        Search entries
-        <Input
-          type="search"
-          value={search}
-          onChange={(e) => {
-            find(e.target.value)
-            paginate(1)
-          }}
-        />
-      </label>
+      <div className="studio-filters">
+        <label className="studio-filter-search">
+          Search entries
+          <Input
+            type="search"
+            value={search}
+            maxLength={160}
+            onChange={(e) => {
+              find(e.target.value)
+              select([])
+              paginate(1)
+            }}
+          />
+        </label>
+        <label>
+          Publication status
+          <NativeSelect
+            aria-label="Publication status"
+            value={status}
+            onChange={(event) => {
+              const next = new URLSearchParams(params)
+              if (event.target.value) next.set('status', event.target.value)
+              else next.delete('status')
+              setParams(next)
+            }}
+          >
+            <option value="">All statuses</option>
+            {Object.entries(statusOptions).map(([value, label]) => (
+              <option key={value} value={value}>
+                {label}
+              </option>
+            ))}
+          </NativeSelect>
+        </label>
+      </div>
       {q.error ? (
         <Feedback error={q.error} />
       ) : q.data?.length ? (
@@ -109,7 +154,13 @@ function Entries({ kind }: { kind: string }) {
           </div>
         ))
       ) : (
-        <Empty>{q.isPending ? 'Loading entries…' : 'No entries yet.'}</Empty>
+        <Empty>
+          {q.isPending
+            ? 'Loading entries…'
+            : status || search
+              ? 'No matching entries.'
+              : 'No entries yet.'}
+        </Empty>
       )}
       {selected.length > 0 && (
         <Form

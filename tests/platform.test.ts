@@ -313,6 +313,12 @@ describe.sequential('centralized platform', () => {
       .send({ title: 'First note', body: 'A note.', status: 'draft' })
       .expect(200)
     entry = r.body.data._id
+    const drafts = await read('/admin/content/posts?status=draft', 'admin', root).expect(200)
+    expect(drafts.body.data).toEqual(
+      expect.arrayContaining([expect.objectContaining({ _id: entry })]),
+    )
+    expect(drafts.body.data.every((item: { status: string }) => item.status === 'draft')).toBe(true)
+    await read('/admin/content/posts?status=unknown', 'admin', root).expect(400)
     await read('/content/posts/first-note').expect(404)
     const t = await write('/admin/content/posts/' + entry + '/preview', 'admin', root).expect(200)
     await read('/preview/' + t.body.data).expect(200)
@@ -330,7 +336,14 @@ describe.sequential('centralized platform', () => {
       .send(payload)
       .expect(200)
     await read('/content/posts/renamed').expect(404)
+    const upcoming = () => read('/admin/content/posts?status=upcoming', 'admin', root).expect(200)
+    expect((await upcoming()).body.data).toEqual(
+      expect.arrayContaining([expect.objectContaining({ _id: entry })]),
+    )
     await Content.updateOne({ _id: entry }, { publishAt: new Date(0) })
+    expect((await upcoming()).body.data).not.toEqual(
+      expect.arrayContaining([expect.objectContaining({ _id: entry })]),
+    )
     await read('/content/posts/renamed').expect(200)
     await read('/content/posts/first-note').expect(301)
     await write('/admin/content/posts', 'admin', root)
@@ -345,11 +358,14 @@ describe.sequential('centralized platform', () => {
       .send({ body: 'A question' })
       .expect(200)
     expect((await read('/posts/' + entry + '/comments')).body.data).toHaveLength(0)
-    const r = await read('/admin/comments', 'admin', root)
+    const r = await read('/admin/comments?status=pending', 'admin', root).expect(200)
     await write('/admin/comments/' + r.body.data[0]._id, 'admin', root, 'patch')
       .send({ status: 'approved' })
       .expect(200)
     expect((await read('/posts/' + entry + '/comments')).body.data).toHaveLength(1)
+    expect(
+      (await read('/admin/comments?status=pending', 'admin', root).expect(200)).body.data,
+    ).not.toEqual(expect.arrayContaining([expect.objectContaining({ _id: r.body.data[0]._id })]))
     for (const kind of ['bookmark', 'like'])
       for (let i = 0; i < 2; i++)
         await write('/posts/' + entry + '/' + kind, 'blog', cookie, 'put')

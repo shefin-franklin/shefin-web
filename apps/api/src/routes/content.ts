@@ -1,7 +1,7 @@
 import { queueArticle } from '../services/jobs.js'
 import { Router } from 'express'
 import { z } from 'zod'
-import { kind, entry } from '../../../../packages/validation/src/index.js'
+import { kind, entry, state } from '../../../../packages/validation/src/index.js'
 import { slugify } from '../../../../packages/utils/src/index.js'
 import {
   Content,
@@ -245,12 +245,21 @@ content.post('/posts/:id/view', limit('view', 60), async (req, res) => {
   ok(res)
 })
 manage.get('/content/:kind', async (req, res) => {
-  const q = pagination.parse(req.query)
+  const q = pagination
+    .extend({ status: z.union([state, z.literal('upcoming')]).optional() })
+    .parse(req.query)
+  const statusFilter =
+    q.status === 'upcoming'
+      ? { status: 'scheduled', publishAt: { $gt: new Date() } }
+      : q.status
+        ? { status: q.status }
+        : {}
   ok(
     res,
     await Content.find({
       kind: kind.parse(req.params.kind),
       ...res.locals.ownerFilter,
+      ...statusFilter,
       ...(q.q ? { $text: { $search: q.q } } : {}),
     })
       .sort({ updatedAt: -1 })
@@ -321,11 +330,18 @@ manage.put('/content/:kind/:id', async (req, res) => {
 manage.get('/content/:kind/:id/revisions', async (req, res) => {
   ok(res, await Revision.find({ entry: req.params.id }).sort({ createdAt: -1 }).limit(20))
 })
-manage.get('/comments', async (_req, res) =>
-  ok(res, await Comment.find().sort({ createdAt: -1 }).limit(100)),
-)
+const commentStatus = z.enum(['approved', 'pending', 'removed'])
+manage.get('/comments', async (req, res) => {
+  const { status } = z.object({ status: commentStatus.optional() }).parse(req.query)
+  ok(
+    res,
+    await Comment.find(status ? { status } : {})
+      .sort({ createdAt: -1 })
+      .limit(100),
+  )
+})
 manage.patch('/comments/:id', async (req, res) => {
-  const status = z.enum(['approved', 'pending', 'removed']).parse(req.body.status)
+  const status = commentStatus.parse(req.body.status)
   const changed = await Comment.findOneAndUpdate(
     { _id: req.params.id, status: { $ne: status } },
     { status },

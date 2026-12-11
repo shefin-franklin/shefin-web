@@ -33,10 +33,20 @@ const metrics = [
   { key: 'verified', label: 'Verified accounts', to: '/users', Icon: BadgeCheck },
 ]
 const queues = [
-  { key: 'drafts', label: 'Article drafts', to: '/content/posts', Icon: FilePenLine },
-  { key: 'scheduled', label: 'Scheduled articles', to: '/content/posts', Icon: CalendarClock },
-  { key: 'comments', label: 'Pending comments', to: '/comments', Icon: MessageSquare },
-  { key: 'inquiries', label: 'Unread inquiries', to: '/inbox', Icon: Inbox },
+  { key: 'drafts', label: 'Article drafts', to: '/content/posts?status=draft', Icon: FilePenLine },
+  {
+    key: 'scheduled',
+    label: 'Scheduled articles',
+    to: '/content/posts?status=upcoming',
+    Icon: CalendarClock,
+  },
+  {
+    key: 'comments',
+    label: 'Pending comments',
+    to: '/comments?status=pending',
+    Icon: MessageSquare,
+  },
+  { key: 'inquiries', label: 'Unread inquiries', to: '/inbox?status=unread', Icon: Inbox },
 ]
 const activity = [
   ['newUsers', 'Registrations'],

@@ -1,15 +1,40 @@
 import { Checkbox } from '../studio/ui/checkbox'
 import { NativeSelect } from '../studio/ui/native-select'
 import { Card, CardContent } from '../studio/ui/card'
+import { useSearchParams } from 'react-router-dom'
 import { api } from '@shefin/api-client'
 import { Loading, Form, Field, Feedback, Empty, useData } from '@shefin/ui'
 type Row = Record<string, string | boolean | number>
 /** Reuse record browsing for collections that share the same admin list API. */
 export function Records({ name }: { name: string }) {
-  const q = useData<Row[]>('/admin/' + name)
+  const [params, setParams] = useSearchParams()
+  const requested = params.get('status') ?? ''
+  const status =
+    name === 'comments' && ['pending', 'approved', 'removed'].includes(requested) ? requested : ''
+  const q = useData<Row[]>('/admin/' + name + (status ? '?' + new URLSearchParams({ status }) : ''))
   return (
     <>
-      <h2>{name}</h2>
+      {name === 'comments' ? (
+        <div className="studio-filters">
+          <label>
+            Moderation status
+            <NativeSelect
+              aria-label="Moderation status"
+              value={status}
+              onChange={(event) =>
+                setParams(event.target.value ? { status: event.target.value } : {})
+              }
+            >
+              <option value="">All statuses</option>
+              <option value="pending">Pending</option>
+              <option value="approved">Approved</option>
+              <option value="removed">Removed</option>
+            </NativeSelect>
+          </label>
+        </div>
+      ) : (
+        <h2>{name}</h2>
+      )}
       {name === 'apps' && (
         <Form
           label="Register application"
@@ -96,7 +121,7 @@ export function Records({ name }: { name: string }) {
           </Card>
         ))
       ) : (
-        <Empty>No records yet.</Empty>
+        <Empty>{status ? 'No comments match this status.' : 'No records yet.'}</Empty>
       )}
     </>
   )
