@@ -5,6 +5,7 @@
   "exports": {
     ".": "./src/index.tsx",
     "./style.css": "./src/style.css",
+    "./policy": "./src/PolicyPage.tsx",
     "./studio-theme.css": "./src/studio-theme.css"
   },
   "dependencies": {

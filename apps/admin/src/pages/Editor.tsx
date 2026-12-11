@@ -29,7 +29,7 @@ export function Editor({
   initial?: Entry
   done: () => void
 }) {
-  const [preview, setPreview] = useState(false),
+  const [viewMode, setViewMode] = useState<'visual' | 'source' | 'preview'>('visual'),
     [full, setFull] = useState(false),
     [body, setBody] = useState((initial || entry)?.body || ''),
     [dirty, mark] = useState(false),
@@ -39,7 +39,9 @@ export function Editor({
   const panel = useRef<HTMLDivElement>(null),
     draftKey = '/admin/content/' + kind + '/working/' + (entry?._id || 'new'),
     baseline = revision || initial || entry,
-    storage = useRef(false)
+    storage = useRef(false),
+    autosave = useRef<Promise<void>>(Promise.resolve()),
+    savingEntry = useRef(false)
   const backup = useData<Record<string, string> | null>(draftKey)
   const revisions = useData<{ _id: string; snapshot: Entry; createdAt: string }[]>(
       '/admin/content/' + kind + '/' + entry?._id + '/revisions',
@@ -93,14 +95,21 @@ export function Editor({
   useEffect(() => {
     if (!dirty || !panel.current) return
     const timer = setTimeout(() => {
+      if (savingEntry.current) return
       const form = panel.current?.querySelector('form')
       if (form) {
         const data = Object.fromEntries(
           Array.from(new FormData(form).entries()).filter(([, v]) => typeof v === 'string'),
         )
-        void api(draftKey, 'PUT', { ...data, body })
-          .then(() => status('Draft saved to your account.'))
-          .catch(() => status('Autosave unavailable. Save manually before leaving.'))
+        autosave.current = autosave.current.then(async () => {
+          if (savingEntry.current) return
+          try {
+            await api(draftKey, 'PUT', { ...data, body })
+            status('Draft saved to your account.')
+          } catch {
+            status('Autosave unavailable. Save manually before leaving.')
+          }
+        })
       }
     }, 900)
     return () => clearTimeout(timer)
@@ -108,6 +117,13 @@ export function Editor({
   function restoreLocal() {
     const d = backup.data
     if (!d) return
+    let fields: Record<string, string> = {}
+    try {
+      const parsed = JSON.parse(d.fields || '{}')
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) fields = parsed
+    } catch {
+      status('Recovered the draft. The saved extra attributes were invalid JSON.')
+    }
     setRevision({
       ...entry,
       ...d,
@@ -116,7 +132,7 @@ export function Editor({
       commentsEnabled: d.commentsEnabled === 'on',
       tags: String(d.tags || '').split(','),
       fields: {
-        ...JSON.parse(d.fields || '{}'),
+        ...fields,
         ...Object.fromEntries(
           Object.entries(d)
             .filter(([k]) => k.startsWith('attr_'))
@@ -127,6 +143,11 @@ export function Editor({
     editor?.commands.setContent(d.body, { contentType: 'markdown' })
     setBody(d.body)
     storage.current = true
+  }
+  function showView(next: typeof viewMode) {
+    if (next === 'visual' && viewMode !== 'visual' && editor?.getMarkdown() !== body)
+      editor?.commands.setContent(body, { contentType: 'markdown', emitUpdate: false })
+    setViewMode(next)
   }
   const words = body.trim().split(/\s+/).filter(Boolean).length
   const toolbar = (label: string, fn: () => unknown, pressed?: boolean, disabled = false) => (
@@ -183,15 +204,21 @@ export function Editor({
               ? new Date(String(d.get('publishAt'))).toISOString()
               : undefined,
           }
-          const result = await api(
-            '/admin/content/' + kind + (entry ? '/' + entry._id : ''),
-            entry ? 'PUT' : 'POST',
-            data,
-            entry ? { 'If-Match': String(entry.__v ?? 0) } : {},
-          )
-          await api(draftKey, 'DELETE')
-          done()
-          return result
+          savingEntry.current = true
+          try {
+            await autosave.current
+            const result = await api(
+              '/admin/content/' + kind + (entry ? '/' + entry._id : ''),
+              entry ? 'PUT' : 'POST',
+              data,
+              entry ? { 'If-Match': String(entry.__v ?? 0) } : {},
+            )
+            await api(draftKey, 'DELETE')
+            done()
+            return result
+          } finally {
+            savingEntry.current = false
+          }
         }}
       >
         <div className="studio-editor-grid">
@@ -208,11 +235,17 @@ export function Editor({
               <div className="studio-editor-bar">
                 <h3>Body</h3>
                 <div className="studio-editor-tools" role="group" aria-label="Editor view">
-                  {toolbar('Preview', () => setPreview(!preview), preview)}
-                  {toolbar('Fullscreen', () => setFull(!full), full)}
+                  {toolbar('Visual', () => showView('visual'), viewMode === 'visual')}
+                  {toolbar('Markdown', () => showView('source'), viewMode === 'source')}
+                  {toolbar(
+                    'Preview',
+                    () => showView(viewMode === 'preview' ? 'visual' : 'preview'),
+                    viewMode === 'preview',
+                  )}
+                  {toolbar(full ? 'Exit fullscreen' : 'Fullscreen', () => setFull(!full), full)}
                 </div>
               </div>
-              {!preview && (
+              {viewMode === 'visual' && (
                 <div
                   className="studio-editor-tools studio-editor-formatting"
                   role="group"
@@ -289,11 +322,23 @@ export function Editor({
                   )}
                 </div>
               )}
-              {preview ? (
+              {viewMode === 'preview' ? (
                 <article
                   className="reading"
                   dangerouslySetInnerHTML={{
                     __html: DOMPurify.sanitize(marked.parse(body, { async: false })),
+                  }}
+                />
+              ) : viewMode === 'source' ? (
+                <textarea
+                  className="studio-editor-source"
+                  aria-label="Markdown source"
+                  spellCheck={false}
+                  maxLength={180000}
+                  value={body}
+                  onChange={(event) => {
+                    setBody(event.target.value)
+                    mark(true)
                   }}
                 />
               ) : (
@@ -306,6 +351,25 @@ export function Editor({
                 {words > 0 && <> · {Math.ceil(words / 220)} min read</>}
               </div>
             </div>
+            {viewMode === 'visual' && (
+              <details className="studio-editor-media">
+                <summary>Insert a block</summary>
+                <div className="studio-editor-tools studio-editor-blocks">
+                  {toolbar('Heading', () =>
+                    editor?.chain().focus().insertContent('<h2>Section heading</h2>').run(),
+                  )}
+                  {toolbar('Paragraph', () =>
+                    editor?.chain().focus().insertContent({ type: 'paragraph' }).run(),
+                  )}
+                  {toolbar('Divider', () =>
+                    editor?.chain().focus().insertContent({ type: 'horizontalRule' }).run(),
+                  )}
+                  {toolbar('Numbered list', () =>
+                    editor?.chain().focus().toggleOrderedList().run(),
+                  )}
+                </div>
+              </details>
+            )}
             <details className="studio-editor-media">
               <summary>Media and Markdown</summary>
               <div className="studio-editor-fields">
@@ -313,8 +377,9 @@ export function Editor({
                   Insert media
                   <NativeSelect
                     defaultValue=""
+                    disabled={viewMode !== 'visual'}
                     onChange={(e) => {
-                      if (e.target.value)
+                      if (e.target.value) {
                         editor
                           ?.chain()
                           .focus()
@@ -323,6 +388,7 @@ export function Editor({
                             alt: media.data?.find((m) => m.url === e.target.value)?.alt,
                           })
                           .run()
+                      }
                       e.target.value = ''
                     }}
                   >
@@ -341,8 +407,19 @@ export function Editor({
                     accept=".md,.txt"
                     onChange={async (e) => {
                       const f = e.target.files?.[0]
-                      if (f && f.size <= 180000)
-                        editor?.commands.setContent(await f.text(), { contentType: 'markdown' })
+                      if (!f) return
+                      if (f.size > 180000) {
+                        status('Choose a Markdown file smaller than 180 KB.')
+                        return
+                      }
+                      const markdown = await f.text()
+                      setBody(markdown)
+                      mark(true)
+                      if (viewMode === 'visual')
+                        editor?.commands.setContent(markdown, {
+                          contentType: 'markdown',
+                          emitUpdate: false,
+                        })
                     }}
                   />
                 </label>

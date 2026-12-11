@@ -1,15 +1,19 @@
 import { useEffect } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { Loading, Title, useData, Feedback, NotFound } from '@shefin/ui'
 import { safeLink } from '@shefin/utils'
 import type { Entry } from '@shefin/types'
 export function Detail({ kind, fixed }: { kind: string; fixed?: string }) {
   const { slug } = useParams(),
     q = useData<Entry>('/content/' + kind + '/' + (fixed || slug))
+  const navigate = useNavigate()
+  const { search, hash } = useLocation()
   useEffect(() => {
     if (q.data && slug && q.data.slug !== slug)
-      history.replaceState(null, '', '/projects/' + q.data.slug)
-  }, [q.data, slug])
+      void navigate('/projects/' + encodeURIComponent(q.data.slug) + search + hash, {
+        replace: true,
+      })
+  }, [q.data?.slug, slug, navigate, search, hash])
   if (q.isPending) return <Loading label="Loading…" />
   if (q.error)
     return (q.error as { status?: number }).status === 404 ? (

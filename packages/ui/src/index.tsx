@@ -121,8 +121,9 @@ function Layout({ site, children, headerActions }: ShellProps) {
       }).catch(() => {})
     }
   }, [site, pathname])
-  const hidden = settings.data?.optionalPages?.[pathname.slice(1)] === false
-  const maintenance = settings.data?.maintenance?.[site] === true
+  const policyRoute = /^\/(privacy|terms)\/?$/.test(pathname)
+  const hidden = !policyRoute && settings.data?.optionalPages?.[pathname.slice(1)] === false
+  const maintenance = !policyRoute && settings.data?.maintenance?.[site] === true
   return (
     <>
       <a href="#main" className="skip">

@@ -1,5 +1,6 @@
 import { Routes, Route } from 'react-router-dom'
 import { NotFound } from '@shefin/ui'
+import { PolicyPage } from '@shefin/ui/policy'
 import { Browse } from './pages/Browse'
 import { Post } from './pages/Article'
 import { FollowingFeed, Library } from './pages/Library'
@@ -26,6 +27,8 @@ export default function App() {
       <Route path="/following" element={<FollowingFeed />} />
       <Route path="/bookmarks" element={<Library />} />
       <Route path="/newsletter/:action" element={<Subscription />} />
+      <Route path="/privacy" element={<PolicyPage kind="privacy" />} />
+      <Route path="/terms" element={<PolicyPage kind="terms" />} />
       <Route path="*" element={<NotFound />} />
     </Routes>
   )

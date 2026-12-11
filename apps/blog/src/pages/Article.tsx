@@ -2,7 +2,7 @@ import { ArticleList } from '../components/ArticleList'
 import { Neighbors } from '../components/ReaderTools'
 import { enrichIllustrations } from '../utils/illustrations'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { marked } from 'marked'
 import { Loading, Title, Form, Field, Feedback, useEntries, useData, NotFound } from '@shefin/ui'
@@ -21,7 +21,7 @@ function Article({ entry: e }: { entry: Entry }) {
     [image, setImage] = useState({ src: '', alt: '' }),
     ref = useRef<HTMLDivElement>(null),
     [progress, setProgress] = useState(0),
-    [size, setSize] = useState(18),
+    [size, setSize] = useState(16),
     [notice, msg] = useState(''),
     [reply, setReply] = useState(''),
     me = useData<Identity>('/auth/me'),
@@ -32,6 +32,13 @@ function Article({ entry: e }: { entry: Entry }) {
     book = useData<Entry[]>('/library/bookmark', !!me.data),
     likes = useData<Entry[]>('/library/like', !!me.data),
     related = useEntries('posts', '?category=' + encodeURIComponent(e.category || ''))
+  const navigate = useNavigate()
+  const { pathname, search, hash } = useLocation()
+  const canonical = '/posts/' + encodeURIComponent(e.slug)
+  useEffect(() => {
+    if (pathname.startsWith('/posts/') && pathname !== canonical)
+      void navigate(canonical + search + hash, { replace: true })
+  }, [pathname, canonical, search, hash, navigate])
   const { html, toc } = useMemo(() => {
     const dom = document.createElement('div')
     dom.innerHTML = DOMPurify.sanitize(marked.parse(e.body, { async: false }), {
@@ -46,8 +53,6 @@ function Article({ entry: e }: { entry: Entry }) {
   }, [e.body])
   useEffect(() => {
     document.title = (e.fields?.seoTitle || e.title) + ' · Shefin.dev'
-    if (location.pathname !== '/posts/' + e.slug && !location.pathname.startsWith('/preview/'))
-      history.replaceState(null, '', '/posts/' + e.slug)
     const update = () =>
       setProgress(
         Math.min(

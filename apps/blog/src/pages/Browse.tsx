@@ -33,122 +33,128 @@ export function Browse() {
   const featured = home && !params.size ? q.data?.items.find((entry) => entry.featured) : undefined
   const entries = q.data?.items.filter((entry) => entry._id !== featured?._id) ?? []
   return (
-    <div className="journal-browse">
+    <div className={home ? 'journal-browse journal-home' : 'journal-browse'}>
       <Title title={title}>
         {home
           ? 'Notes on computer science, software development and the things I’m learning.'
           : undefined}
       </Title>
-      {facet === 'category' && slug && <CategoryFollow category={slug} />}
-      <form
-        className="journal-search"
-        key={pathname + params.toString()}
-        onSubmit={(e) => {
-          e.preventDefault()
-          const entries = Object.fromEntries(new FormData(e.currentTarget)) as Record<
-            string,
-            string
-          >
-          set(
-            Object.fromEntries(
-              Object.entries(entries).filter(
-                ([key, value]) => value && !(key === 'sort' && value === 'latest'),
-              ),
-            ),
-          )
-        }}
-      >
-        <div className="journal-search-controls">
-          <SearchBox initial={params.get('q') || ''} />
-          <label>
-            Sort
-            <select name="sort" defaultValue={params.get('sort') || 'latest'}>
-              <option value="latest">Latest</option>
-              <option value="popular">Most read</option>
-              <option value="relevance">Relevance</option>
-            </select>
-          </label>
-          <button type="submit" className="button">
-            <Search size={15} aria-hidden="true" /> Search
-          </button>
-        </div>
-        <div className="journal-search-options">
-          <details>
-            <summary>Filters</summary>
-            <div className="journal-filter-fields">
-              {['category', 'tag', 'author', 'from', 'to'].map((key) => (
-                <label key={key}>
-                  {key}
-                  <input
-                    type={key === 'from' || key === 'to' ? 'date' : 'text'}
-                    name={key}
-                    defaultValue={params.get(key) || ''}
-                  />
-                </label>
-              ))}
-            </div>
-          </details>
-          {hasFilters && (
-            <button type="button" onClick={() => set({})}>
-              Clear filters
-            </button>
-          )}
-        </div>
-      </form>
-      {featured && (
-        <section aria-labelledby="featured-article" className="journal-featured">
-          <h2 id="featured-article">Featured article</h2>
-          <ArticleList entries={[featured]} />
-        </section>
-      )}
-      <section className="journal-section journal-results" aria-labelledby="journal-results">
-        <h2 id="journal-results">{home ? 'Latest articles' : 'Articles'}</h2>
-        {q.isPending ? (
-          <Loading label="Loading articles…" />
-        ) : q.error ? (
-          <Feedback error={q.error} retry={q.refetch} />
-        ) : entries.length ? (
-          <ArticleList entries={entries} />
-        ) : (
-          <Empty>{featured ? 'No other articles yet.' : 'No articles match this view.'}</Empty>
-        )}
-        {(page > 1 || q.data?.more) && (
-          <nav className="journal-pagination" aria-label="Article pagination">
-            <span aria-live="polite">Page {page}</span>
-            <div className="actions">
-              <button type="button" disabled={page === 1} onClick={() => goToPage(page - 1)}>
-                Previous
-              </button>
-              <button
-                type="button"
-                disabled={!q.data?.more || page >= 1000}
-                onClick={() => goToPage(page + 1)}
+      <div className="journal-layout">
+        <div className="journal-main">
+          {facet === 'category' && slug && <CategoryFollow category={slug} />}
+          <form
+            className="journal-search"
+            key={pathname + params.toString()}
+            onSubmit={(e) => {
+              e.preventDefault()
+              const entries = Object.fromEntries(new FormData(e.currentTarget)) as Record<
+                string,
+                string
               >
-                Next page
+              set(
+                Object.fromEntries(
+                  Object.entries(entries).filter(
+                    ([key, value]) => value && !(key === 'sort' && value === 'latest'),
+                  ),
+                ),
+              )
+            }}
+          >
+            <div className="journal-search-controls">
+              <SearchBox initial={params.get('q') || ''} />
+              <label>
+                Sort
+                <select name="sort" defaultValue={params.get('sort') || 'latest'}>
+                  <option value="latest">Latest</option>
+                  <option value="popular">Most read</option>
+                  <option value="relevance">Relevance</option>
+                </select>
+              </label>
+              <button type="submit" className="button">
+                <Search size={15} aria-hidden="true" /> Search
               </button>
             </div>
-          </nav>
-        )}
-      </section>
-      {home && popular.data?.items.some((e) => e.views > 0) && (
-        <section className="journal-section">
-          <h2>Most read</h2>
-          <ArticleList entries={popular.data.items.filter((e) => e.views > 0).slice(0, 3)} />
-        </section>
-      )}
-      {home && Boolean(series.data?.items.length) && (
-        <section className="journal-section">
-          <h2>Series</h2>
-          <ul className="journal-series">
-            {series.data?.items.map((entry) => (
-              <li key={entry._id}>
-                <Link to={'/series/' + entry.slug}>{entry.title}</Link>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-      <Newsletter />
+            <div className="journal-search-options">
+              <details>
+                <summary>Filters</summary>
+                <div className="journal-filter-fields">
+                  {['category', 'tag', 'author', 'from', 'to'].map((key) => (
+                    <label key={key}>
+                      {key}
+                      <input
+                        type={key === 'from' || key === 'to' ? 'date' : 'text'}
+                        name={key}
+                        defaultValue={params.get(key) || ''}
+                      />
+                    </label>
+                  ))}
+                </div>
+              </details>
+              {hasFilters && (
+                <button type="button" onClick={() => set({})}>
+                  Clear filters
+                </button>
+              )}
+            </div>
+          </form>
+          {featured && (
+            <section aria-labelledby="featured-article" className="journal-featured">
+              <h2 id="featured-article">Featured article</h2>
+              <ArticleList entries={[featured]} />
+            </section>
+          )}
+          <section className="journal-section journal-results" aria-labelledby="journal-results">
+            <h2 id="journal-results">{home ? 'Latest articles' : 'Articles'}</h2>
+            {q.isPending ? (
+              <Loading label="Loading articles…" />
+            ) : q.error ? (
+              <Feedback error={q.error} retry={q.refetch} />
+            ) : entries.length ? (
+              <ArticleList entries={entries} />
+            ) : (
+              <Empty>{featured ? 'No other articles yet.' : 'No articles match this view.'}</Empty>
+            )}
+            {(page > 1 || q.data?.more) && (
+              <nav className="journal-pagination" aria-label="Article pagination">
+                <span aria-live="polite">Page {page}</span>
+                <div className="actions">
+                  <button type="button" disabled={page === 1} onClick={() => goToPage(page - 1)}>
+                    Previous
+                  </button>
+                  <button
+                    type="button"
+                    disabled={!q.data?.more || page >= 1000}
+                    onClick={() => goToPage(page + 1)}
+                  >
+                    Next page
+                  </button>
+                </div>
+              </nav>
+            )}
+          </section>
+        </div>
+        <aside className="journal-rail" aria-label="More from the journal">
+          {home && popular.data?.items.some((e) => e.views > 0) && (
+            <section className="journal-section journal-results">
+              <h2>Most read</h2>
+              <ArticleList entries={popular.data.items.filter((e) => e.views > 0).slice(0, 3)} />
+            </section>
+          )}
+          {home && Boolean(series.data?.items.length) && (
+            <section className="journal-section journal-results">
+              <h2>Series</h2>
+              <ul className="journal-series">
+                {series.data?.items.map((entry) => (
+                  <li key={entry._id}>
+                    <Link to={'/series/' + entry.slug}>{entry.title}</Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+          <Newsletter />
+        </aside>
+      </div>
     </div>
   )
 }

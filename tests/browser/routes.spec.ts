@@ -45,3 +45,24 @@ test('unknown routes and API errors remain recoverable', async ({ page }) => {
   await page.goto('/projects')
   await expect(page.getByRole('button', { name: 'Retry' })).toBeVisible()
 })
+
+test('privacy routes and interrupted sign-in retain their destinations', async ({ page }) => {
+  await page.route('**/api/v1/content/pages/privacy', (route) =>
+    route.fulfill({
+      json: { success: true, data: { title: 'Privacy policy', body: 'Published policy fixture.' } },
+    }),
+  )
+  for (const port of [5273, 5274, 5275]) {
+    await page.goto('http://localhost:' + port + '/privacy')
+    await expect(page.getByText('Published policy fixture.', { exact: true })).toBeVisible()
+    await expect(page.getByRole('link', { name: 'Manage account data' })).toHaveAttribute(
+      'href',
+      'http://localhost:5275/account/privacy',
+    )
+  }
+  await page.goto('http://localhost:5275/github/callback?app=blog&next=/posts')
+  await expect(page.getByRole('link', { name: 'Back to sign in' })).toHaveAttribute(
+    'href',
+    '/login?app=blog&next=/posts',
+  )
+})

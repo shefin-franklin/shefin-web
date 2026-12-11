@@ -151,7 +151,10 @@ export function Account() {
               </Form>
             </>
           ) : seg === 'privacy' ? (
-            <>
+            <div className="stack">
+              <h2>Account data</h2>
+              <a href={origins.portfolio + '/privacy'}>Read the privacy policy</a>
+              <h3>Download your data</h3>
               <Form
                 label="Export account data"
                 submit={async () => {
@@ -169,6 +172,7 @@ export function Account() {
               >
                 {null}
               </Form>
+              <h3>Delete your account</h3>
               <Form
                 label="Delete account"
                 submit={async (d) => {
@@ -183,7 +187,7 @@ export function Account() {
                   label="Confirm password for account deletion"
                 />
               </Form>
-            </>
+            </div>
           ) : (
             <NotFound />
           )}

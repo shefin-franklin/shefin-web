@@ -244,3 +244,67 @@
 .journal-article .journal-entry {
   text-decoration: none;
 }
+
+/* Keep journal text at a steady reading size across index and utility routes. */
+.journal-site main {
+  font-size: 0.9375rem;
+}
+
+.journal-site main .pageTitle h1 {
+  font-size: clamp(1.65rem, 3vw, 2.35rem);
+  letter-spacing: -0.04em;
+}
+
+.journal-site main .pageTitle p,
+.journal-entry p {
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+.journal-site main h2 {
+  font-size: clamp(1.05rem, 2vw, 1.3rem);
+}
+
+.journal-entry h3 {
+  font-size: 1.05rem;
+}
+
+.journal-browse .pageTitle,
+.journal-article .pageTitle {
+  padding-block: clamp(1rem, 4vw, 2rem) 0;
+}
+
+.journal-article .journal-prose {
+  font-size: inherit;
+}
+
+.journal-home {
+  width: min(100%, 68rem);
+}
+
+.journal-main,
+.journal-rail {
+  min-width: 0;
+}
+
+.journal-rail > .section {
+  margin-top: 0;
+  padding-top: 0;
+}
+
+@media (min-width: 58rem) {
+  .journal-home .journal-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(16rem, 20rem);
+    gap: clamp(1rem, 3vw, 2rem);
+    align-items: start;
+  }
+
+  .journal-home .journal-rail > :first-child {
+    margin-top: 0;
+  }
+
+  .journal-home .journal-rail .journal-entry img {
+    display: none;
+  }
+}

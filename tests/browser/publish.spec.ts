@@ -49,6 +49,12 @@ test('privileged SSO, editor, publication and real public article', async ({ pag
   await bold.click()
   await expect(bold).toHaveAttribute('aria-pressed', 'false')
   await expect(page.getByText(/7 words · 1 min read/)).toBeVisible()
+  await page.getByRole('button', { name: 'Markdown', exact: true }).click()
+  const markdown = page.getByRole('textbox', { name: 'Markdown source' })
+  await expect(markdown).toHaveValue('A live article from the integration test.')
+  await markdown.fill('## Editor workflow\n\nA live article from the integration test.')
+  await page.getByRole('button', { name: 'Visual', exact: true }).click()
+  await expect(page.locator('.tiptap h2')).toHaveText('Editor workflow')
   await page.getByRole('button', { name: 'Preview', exact: true }).click()
   await expect(
     page.getByText('A live article from the integration test.', { exact: true }),

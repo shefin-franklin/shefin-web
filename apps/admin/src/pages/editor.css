@@ -149,3 +149,23 @@
     align-items: start;
   }
 }
+
+.studio-editor-composer .studio-editor-source {
+  display: block;
+  box-sizing: border-box;
+  min-height: clamp(15rem, 34vh, 25rem);
+  width: 100%;
+  padding: 1rem;
+  border: 0;
+  border-block: 1px solid var(--border);
+  border-radius: 0;
+  background: var(--card);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  line-height: 1.6;
+}
+
+.studio-editor-blocks {
+  margin-top: 0.55rem;
+}

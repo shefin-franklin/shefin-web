@@ -1,6 +1,7 @@
 import Guestbook from './pages/Guestbook'
 import { Routes, Route } from 'react-router-dom'
 import { NotFound } from '@shefin/ui'
+import { PolicyPage } from '@shefin/ui/policy'
 import { Home } from './pages/Home'
 import { About } from './pages/About'
 import { Collection } from './pages/Collection'
@@ -35,9 +36,11 @@ export default function App() {
           }
         />
       ))}
-      {['now', 'uses', 'roadmap', 'privacy', 'terms'].map((k) => (
+      {['now', 'uses', 'roadmap'].map((k) => (
         <Route key={k} path={'/' + k} element={<Detail fixed={k} kind="pages" />} />
       ))}
+      <Route path="/privacy" element={<PolicyPage kind="privacy" />} />
+      <Route path="/terms" element={<PolicyPage kind="terms" />} />
       <Route path="*" element={<NotFound />} />
     </Routes>
   )
