@@ -1,8 +1,6 @@
 .cms-overview {
-  --overview-accent: #0f766e;
-  --overview-accent-tint: #e8f5f1;
-  --overview-ink: #10352f;
-  --overview-muted: #385b55;
+  --overview-accent: #315b91;
+  --overview-accent-tint: color-mix(in srgb, var(--overview-accent) 10%, var(--card));
   display: grid;
   min-width: 0;
   gap: clamp(0.9rem, 2vw, 1.5rem);
@@ -10,10 +8,7 @@
 }
 
 .dark .cms-overview {
-  --overview-accent: #79dbcb;
-  --overview-accent-tint: #193d37;
-  --overview-ink: #ecfcf8;
-  --overview-muted: #b6d7cf;
+  --overview-accent: #9cbcf0;
 }
 
 .overview-header {
@@ -23,10 +18,10 @@
   justify-content: space-between;
   gap: 1.25rem;
   padding: clamp(1.25rem, 3.5cqi, 2.5rem);
-  border: 1px solid color-mix(in srgb, var(--overview-accent) 24%, var(--line));
+  border: 1px solid var(--line);
   border-radius: 1rem;
-  background: linear-gradient(125deg, var(--overview-accent-tint), var(--card) 80%);
-  color: var(--overview-ink);
+  background: var(--card);
+  color: var(--ink);
 }
 
 .overview-header h1 {
@@ -40,7 +35,7 @@
 .overview-header p {
   max-width: 42ch;
   margin: 0;
-  color: var(--overview-muted);
+  color: var(--muted);
   font-size: 0.9375rem;
   line-height: 1.5;
 }
