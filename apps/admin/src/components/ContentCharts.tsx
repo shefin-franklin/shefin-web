@@ -26,6 +26,7 @@ const colors = [
 ]
 type Traffic = { _id: string; views: number }
 
+/** Use the overview query state so charts share the selected reporting range. */
 export function ContentCharts({
   traffic,
   posts,

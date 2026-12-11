@@ -23,6 +23,7 @@ const folders = [
   'blog/content',
   'branding',
 ]
+/** Manage assets separately from the entries that reference them. */
 export default function MediaLibrary() {
   const [search, setSearch] = useState(''),
     [folder, setFolder] = useState(''),

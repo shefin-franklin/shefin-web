@@ -118,7 +118,10 @@ export function WorkspaceNav() {
     .map((group) => ({
       group,
       pages: group.pages.filter(
-        (path) => group.label.toLowerCase().includes(query) || pageLabel(path).includes(query),
+        (path) =>
+          group.label.toLowerCase().includes(query) ||
+          pageLabel(path).toLowerCase().includes(query) ||
+          path.split('/').pop()?.replaceAll('-', ' ').includes(query),
       ),
     }))
     .filter(({ pages }) => pages.length)

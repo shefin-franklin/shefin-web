@@ -10,6 +10,7 @@ interface Usage {
   status: string
   __v: number
 }
+/** Replace an individual content reference through the media library. */
 export function MediaReplacement({ id }: { id: string }) {
   const [open, setOpen] = useState(false),
     [page, setPage] = useState(1),

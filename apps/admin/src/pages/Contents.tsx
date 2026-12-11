@@ -8,6 +8,7 @@ import { api } from '@shefin/api-client'
 import { Loading, Form, Feedback, Empty, useData } from '@shefin/ui'
 import type { Entry } from '@shefin/types'
 const Editor = lazy(() => import('./Editor').then((m) => ({ default: m.Editor })))
+/** Remount the editor list when switching content kinds. */
 export function Contents() {
   const { kind = 'posts' } = useParams()
   return <Entries key={kind} kind={kind} />

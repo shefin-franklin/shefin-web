@@ -68,6 +68,7 @@ function sendFile(
   })
 }
 
+/** Track each file independently so a rejected upload can be retried on its own. */
 export function MediaUpload({ folders, onFinish }: { folders: string[]; onFinish: () => unknown }) {
   const [items, setItems] = useState<UploadFile[]>([]),
     [busy, setBusy] = useState(false)

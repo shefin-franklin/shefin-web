@@ -212,10 +212,28 @@ These serve as the fallback; there is no separate default.css file. */
 .studio-topbar [data-slot='separator'] {
   height: 1rem;
 }
-.studio-topbar strong {
-  text-transform: capitalize;
-  color: var(--ink);
+.studio-breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
 }
+
+.studio-breadcrumb a {
+  color: inherit;
+}
+
+.studio-breadcrumb a:hover {
+  text-decoration: underline;
+}
+
+.studio-breadcrumb strong {
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .studio-page {
   width: 100%;
   max-width: 100rem;
@@ -223,10 +241,17 @@ These serve as the fallback; there is no separate default.css file. */
   padding: clamp(1rem, 2vw, 2rem);
   min-width: 0;
 }
+/* Shared spacing and hierarchy for content, community, and operations pages. */
+.studio-page-header {
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 1.25rem;
+  padding-bottom: 0.8rem;
+}
+
 .studio-heading {
   font-size: 1.7rem;
   letter-spacing: -0.045em;
-  margin: 0 0 1rem;
+  margin: 0;
 }
 .studio-page .panel {
   background: var(--card);
@@ -264,14 +289,15 @@ These serve as the fallback; there is no separate default.css file. */
   outline: 2px solid var(--ring);
   outline-offset: 2px;
 }
-@media (max-width: 480px) {
-  .studio-topbar > span {
+@media (max-width: 640px) {
+  .studio-breadcrumb-group {
     display: none;
   }
-  .studio-topbar strong {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+}
+
+@media (max-width: 480px) {
+  .studio-breadcrumb > :not(strong) {
+    display: none;
   }
 }
 

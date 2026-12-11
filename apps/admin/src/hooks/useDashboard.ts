@@ -13,6 +13,7 @@ interface WeeklyActivity {
   events: { _id: string; action: string; createdAt: string }[]
 }
 
+/** Keep overview queries independent so one failed request does not hide other data. */
 export function useDashboard() {
   const totals = useData<Record<string, number>>('/admin/overview')
   const week = useData<WeeklyActivity>('/admin/dashboard')

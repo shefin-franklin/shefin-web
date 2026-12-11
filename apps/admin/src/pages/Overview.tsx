@@ -46,6 +46,7 @@ const activity = [
   ['inquiries', 'Inquiries'],
 ] as const
 
+/** Surface publishing, moderation and audience data from independent queries. */
 export function Overview() {
   const { totals, week, posts, traffic, days, setDays } = useDashboard()
   const refreshing = totals.isFetching || week.isFetching || posts.isFetching || traffic.isFetching

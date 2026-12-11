@@ -97,12 +97,15 @@ function Article({ entry: e }: { entry: Entry }) {
     }
   }
   return (
-    <article className="reading" style={{ fontSize: size }}>
+    <article className="reading journal-article" style={{ fontSize: size }}>
       <dialog ref={zoom} aria-label="Enlarged image">
         <button onClick={() => zoom.current?.close()}>Close image</button>
         {image.src && <img alt={image.alt} src={image.src} />}
       </dialog>
       <div className="progress" style={{ width: progress + '%' }} />
+      <Link className="journal-back" to="/posts">
+        ← All articles
+      </Link>
       <Title kicker={e.category || 'Journal'} title={e.title}>
         {e.fields?.subtitle || e.summary}
       </Title>
@@ -144,7 +147,7 @@ function Article({ entry: e }: { entry: Entry }) {
           ))}
         </details>
       )}
-      <div ref={ref} dangerouslySetInnerHTML={{ __html: html }} />
+      <div className="journal-prose" ref={ref} dangerouslySetInnerHTML={{ __html: html }} />
       {e.tags.map((t) => (
         <Link key={t} to={'/tag/' + encodeURIComponent(t)}>
           #{t}{' '}
@@ -255,6 +258,7 @@ function Article({ entry: e }: { entry: Entry }) {
   )
 }
 
+/** Preview tokens and public slugs use separate API paths and cache keys. */
 export function Post() {
   const { slug, token } = useParams(),
     q = useData<Entry>(

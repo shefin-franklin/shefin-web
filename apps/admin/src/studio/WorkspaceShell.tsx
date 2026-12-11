@@ -1,13 +1,15 @@
 import { NativeSelect } from './ui/native-select'
 import { useEffect, useState, type ReactNode } from 'react'
-import { useLocation } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import { SunMoon } from 'lucide-react'
 import type { Identity } from '@shefin/types'
 import { WorkspaceSidebar } from './navigation/WorkspaceSidebar'
 import { SidebarInset, SidebarProvider, SidebarTrigger } from './ui/sidebar'
 import { Button } from './ui/button'
 import { Separator } from './ui/separator'
+import { pageLabel, workspaceGroups } from './navigation/items'
 
+/** Shared landmarks and navigation for authenticated dashboard routes. */
 export function WorkspaceShell({
   children,
   user,
@@ -35,12 +37,13 @@ export function WorkspaceShell({
     return () => media.removeEventListener('change', apply)
   }, [theme])
   const pathname = useLocation().pathname
-  const page = pathname.split('/').filter(Boolean).pop()?.replaceAll('-', ' ') || 'Overview'
-  const title = page.charAt(0).toUpperCase() + page.slice(1)
+  const route = pathname.replace(/\/+$/, '') || '/'
+  const group = workspaceGroups.find(({ pages }) => pages.includes(route))
+  const title = pageLabel(route)
   useEffect(() => {
     document.title = title + ' · Shefin Studio'
     window.scrollTo(0, 0)
-  }, [title])
+  }, [pathname, title])
   return (
     <SidebarProvider defaultOpen={!document.cookie.split('; ').includes('sidebar_state=false')}>
       <a href="#workspace-content" className="skip">
@@ -51,9 +54,16 @@ export function WorkspaceShell({
         <header className="studio-topbar">
           <SidebarTrigger aria-label="Workspace navigation" />
           <Separator orientation="vertical" />
-          <span>Workspace</span>
-          <span aria-hidden="true">/</span>
-          <strong>{title}</strong>
+          <nav className="studio-breadcrumb" aria-label="Breadcrumb">
+            {route !== '/' && (
+              <>
+                <Link to="/">Overview</Link>
+                <span aria-hidden="true">/</span>
+              </>
+            )}
+            {group && <span className="studio-breadcrumb-group">{group.label} /</span>}
+            <strong aria-current="page">{title}</strong>
+          </nav>
           <NativeSelect
             className="ml-auto"
             aria-label="Dashboard color preset"
@@ -81,10 +91,14 @@ export function WorkspaceShell({
             <SunMoon />
           </Button>
         </header>
-        <div id="workspace-content" tabIndex={-1} className="studio-page">
-          {pathname !== '/' && <h1 className="studio-heading">{title}</h1>}
+        <main id="workspace-content" tabIndex={-1} className="studio-page">
+          {route !== '/' && (
+            <header className="studio-page-header">
+              <h1 className="studio-heading">{title}</h1>
+            </header>
+          )}
           {children}
-        </div>
+        </main>
       </SidebarInset>
     </SidebarProvider>
   )

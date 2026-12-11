@@ -14,6 +14,7 @@ export function Newsletter() {
   )
 }
 
+/** Email links require an explicit confirmation before changing subscription state. */
 export function Subscription() {
   const { action } = useParams(),
     [p] = useSearchParams()

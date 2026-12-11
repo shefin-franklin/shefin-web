@@ -210,8 +210,9 @@ export function Shell({ site, children, headerActions }: ShellProps) {
 export function useData<T>(path: string, enabled = true) {
   return useQuery({ queryKey: [path], queryFn: () => api<T>(path), enabled })
 }
-export const useEntries = (kind: string, query = '') =>
-  useData<{ items: Entry[]; more: boolean }>('/content/' + kind + query)
+// Route-specific collections can defer requests until their section is visible.
+export const useEntries = (kind: string, query = '', enabled = true) =>
+  useData<{ items: Entry[]; more: boolean }>('/content/' + kind + query, enabled)
 export function Feedback({ error, retry }: { error: unknown; retry?: () => void }) {
   return (
     <p role="alert" className="feedback">

@@ -14,6 +14,7 @@ interface Account {
   verified: boolean
 }
 
+/** The directory also runs in picker mode for account assignment. */
 export function UserDirectory({ picker = false }: { picker?: boolean }) {
   const [search, setSearch] = useState(''),
     [status, setStatus] = useState('all'),
