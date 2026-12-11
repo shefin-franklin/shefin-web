@@ -372,26 +372,15 @@ These serve as the fallback; there is no separate default.css file. */
   margin: 1rem 0;
 }
 
-/* The active page gets a distinct marker; its parent section stays quieter. */
-.studio-navigation {
-  --studio-nav-accent: #2457bb;
-}
-
-:root[data-theme='dark'] .studio-navigation,
-:root.dark .studio-navigation {
-  --studio-nav-accent: #a5bfff;
-}
-
-.studio-navigation [data-sidebar='menu-button'][data-active]:not(a) {
+/* Keep the current page readable without adding another sidebar surface. */
+.studio-navigation [data-sidebar='menu-button'][data-active]:not(a),
+.studio-navigation a[aria-current='page'] {
   background: transparent;
   font-weight: 650;
 }
 
-.studio-navigation a[aria-current='page'] {
-  background: color-mix(in srgb, var(--studio-nav-accent) 14%, transparent);
-  color: var(--sidebar-foreground);
-  box-shadow: inset 3px 0 var(--studio-nav-accent);
-  font-weight: 650;
+.studio-navigation a[aria-current='page']:hover {
+  background: var(--sidebar-accent);
 }
 
 .studio-filters {
@@ -469,45 +458,18 @@ These serve as the fallback; there is no separate default.css file. */
   color: var(--foreground);
 }
 
-.studio-loading-status {
-  display: grid;
-  justify-items: center;
-  gap: 0.85rem;
-  text-align: center;
-}
-
-.studio-loading-screen .studio-loading-status {
-  padding: 1.35rem 1.75rem;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--card);
-  color: var(--card-foreground);
-}
-
-.studio-loading-brand,
-.studio-loading-message {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.6rem;
-}
-
-.studio-loading-brand {
-  font-weight: 650;
-}
-
-.studio-loading-message {
-  color: var(--muted-foreground);
-  font-size: 0.875rem;
-}
-
 .studio-loading-spinner {
-  flex: 0 0 auto;
-  width: 1rem;
-  height: 1rem;
+  width: 1.25rem;
+  height: 1.25rem;
   border: 2px solid var(--border);
   border-inline-start-color: var(--primary);
   border-radius: 50%;
+}
+
+.studio-loading-screen .studio-loading-spinner {
+  width: 2rem;
+  height: 2rem;
+  border-width: 3px;
 }
 
 @media (prefers-reduced-motion: no-preference) {

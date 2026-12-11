@@ -10,17 +10,9 @@
   </head>
   <body>
     <div id="root">
-      <div class="studio-loading studio-loading-screen">
-        <div class="studio-loading-status" role="status">
-          <span class="studio-loading-brand">
-            <img src="/mark.svg" width="32" height="32" alt="" />
-            Shefin Studio
-          </span>
-          <span class="studio-loading-message">
-            <span class="studio-loading-spinner" aria-hidden="true"></span>
-            Loading Studio…
-          </span>
-        </div>
+      <div class="studio-loading studio-loading-screen" role="status">
+        <span class="studio-loading-spinner" aria-hidden="true"></span>
+        <span class="sr-only">Loading Studio…</span>
       </div>
     </div>
     <script type="module" src="/src/main.tsx"></script>
