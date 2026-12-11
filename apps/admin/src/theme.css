@@ -376,14 +376,16 @@
 }
 
 .studio-account-popup-heading span,
-.studio-account-popup-item small {
+.studio-account-popup-description {
   color: var(--muted-foreground);
   overflow-wrap: anywhere;
   font-size: 0.75rem;
+  line-height: 1.35;
 }
 
 .studio-account-popup-item strong {
   font-weight: 550;
+  line-height: 1.35;
 }
 
 .studio-account-actions {

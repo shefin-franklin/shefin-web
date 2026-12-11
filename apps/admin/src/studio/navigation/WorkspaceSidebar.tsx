@@ -106,7 +106,7 @@ function WorkspaceAccount({ user }: { user: SidebarUser }) {
                     <Icon size={17} aria-hidden="true" />
                     <span>
                       <strong>{label}</strong>
-                      <small>{description}</small>
+                      <span className="studio-account-popup-description">{description}</span>
                     </span>
                   </a>
                 </DropdownMenu.Item>
