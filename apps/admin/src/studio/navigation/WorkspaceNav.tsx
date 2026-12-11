@@ -59,7 +59,7 @@ function WorkspaceGroup({
           </DropdownMenu.Trigger>
           <DropdownMenu.Portal>
             <DropdownMenu.Content
-              className={sidebarPopup}
+              className={sidebarPopup + ' studio-navigation-popup'}
               side="right"
               align="start"
               sideOffset={12}
@@ -90,7 +90,7 @@ function WorkspaceGroup({
             />
           </SidebarMenuButton>
         </Collapsible.Trigger>
-        <Collapsible.Content>
+        <Collapsible.Content className="studio-navigation-section" inert={!isOpen}>
           <SidebarMenuSub aria-label={group.label}>
             {pages.map((path) => (
               <SidebarMenuSubItem key={path}>
