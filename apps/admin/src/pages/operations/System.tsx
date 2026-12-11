@@ -1,6 +1,7 @@
+import { StudioLoading } from '../../studio/StudioLoading'
 import { NativeSelect } from '../../studio/ui/native-select'
 import { api, apiBase } from '@shefin/api-client'
-import { Form, Field, useData, Feedback, Loading } from '@shefin/ui'
+import { Form, Field, useData, Feedback } from '@shefin/ui'
 
 /** Load diagnostics and editable public settings independently. */
 export function System() {
@@ -9,7 +10,7 @@ export function System() {
   return (
     <div className="stack">
       <h2>Service diagnostics</h2>
-      {q.isPending && <Loading label="Loading diagnostics…" />}
+      {q.isPending && <StudioLoading label="Loading diagnostics…" />}
       {q.error && <Feedback error={q.error} retry={q.refetch} />}
       {q.data && (
         <div className="panel stack">
@@ -22,7 +23,7 @@ export function System() {
         </div>
       )}
       <h2>Public site settings</h2>
-      {settings.isPending && <Loading label="Loading public settings…" />}
+      {settings.isPending && <StudioLoading label="Loading public settings…" />}
       {settings.error && <Feedback error={settings.error} retry={settings.refetch} />}
       {settings.data &&
         ['maintenance', 'optionalPages', 'navigation', 'appearance'].map((k) => (

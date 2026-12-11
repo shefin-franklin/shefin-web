@@ -1,3 +1,4 @@
+import { StudioLoading } from '../studio/StudioLoading'
 import { Button } from '../studio/ui/button'
 import { NativeSelect } from '../studio/ui/native-select'
 import { useState } from 'react'
@@ -72,7 +73,7 @@ export function MediaReplacement({ id }: { id: string }) {
           )}
         </>
       ) : (
-        <p>Loading entries…</p>
+        <StudioLoading label="Loading entries…" />
       )}
     </details>
   )

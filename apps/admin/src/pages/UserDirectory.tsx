@@ -1,3 +1,4 @@
+import { StudioLoading } from '../studio/StudioLoading'
 import { NativeSelect } from '../studio/ui/native-select'
 import { Button } from '../studio/ui/button'
 import { Input } from '../studio/ui/input'
@@ -122,7 +123,7 @@ export function UserDirectory({ picker = false }: { picker?: boolean }) {
         </p>
       )}
       {query.isPending ? (
-        <p role="status">Loading accounts…</p>
+        <StudioLoading label="Loading accounts…" />
       ) : query.error ? (
         <Feedback error={query.error} retry={query.refetch} />
       ) : !query.data.items.length ? (

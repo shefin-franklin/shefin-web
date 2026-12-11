@@ -1,3 +1,4 @@
+import { StudioLoading } from '../studio/StudioLoading'
 import { Button } from '../studio/ui/button'
 import { NativeSelect } from '../studio/ui/native-select'
 import { Input } from '../studio/ui/input'
@@ -53,6 +54,8 @@ export default function MediaLibrary() {
       </div>
       {q.error ? (
         <Feedback error={q.error} />
+      ) : q.isPending ? (
+        <StudioLoading label="Loading media…" />
       ) : q.data?.length ? (
         <div className="cards">
           {q.data.map((a) => (
@@ -103,7 +106,7 @@ export default function MediaLibrary() {
           ))}
         </div>
       ) : (
-        <Empty>{q.isPending ? 'Loading media…' : 'No matching assets.'}</Empty>
+        <Empty>No matching assets.</Empty>
       )}
     </div>
   )

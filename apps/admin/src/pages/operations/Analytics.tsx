@@ -1,3 +1,4 @@
+import { StudioLoading } from '../../studio/StudioLoading'
 import { NativeSelect } from '../../studio/ui/native-select'
 import { useState } from 'react'
 import {
@@ -9,7 +10,7 @@ import {
   YAxis,
   Tooltip,
 } from 'recharts'
-import { useData, Feedback, Empty, Loading } from '@shefin/ui'
+import { useData, Feedback, Empty } from '@shefin/ui'
 
 /** Keep the reporting range and dimension in the analytics query key. */
 export function Analytics() {
@@ -48,7 +49,7 @@ export function Analytics() {
         </label>
       </div>
       {q.isPending ? (
-        <Loading label="Loading traffic…" />
+        <StudioLoading label="Loading traffic…" />
       ) : q.error ? (
         <Feedback error={q.error} />
       ) : q.data?.length ? (

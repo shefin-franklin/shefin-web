@@ -1,3 +1,4 @@
+import { StudioLoading } from '../studio/StudioLoading'
 import { Card, CardContent } from '../studio/ui/card'
 import { Button } from '../studio/ui/button'
 import { NativeSelect } from '../studio/ui/native-select'
@@ -69,7 +70,7 @@ export function Inbox() {
         Refresh inbox
       </Button>
       {inbox.isPending ? (
-        <p role="status">Loading inquiries…</p>
+        <StudioLoading label="Loading inquiries…" />
       ) : inbox.error ? (
         <Feedback error={inbox.error} retry={inbox.refetch} />
       ) : inbox.data.items.length ? (

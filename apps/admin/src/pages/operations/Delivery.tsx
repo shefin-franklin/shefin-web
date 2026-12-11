@@ -1,5 +1,6 @@
+import { StudioLoading } from '../../studio/StudioLoading'
 import { api } from '@shefin/api-client'
-import { useData, Form, Feedback, Empty, Loading } from '@shefin/ui'
+import { useData, Form, Feedback, Empty } from '@shefin/ui'
 
 /** Require a provider-log check before retrying jobs with uncertain delivery. */
 export function Delivery() {
@@ -9,7 +10,7 @@ export function Delivery() {
     )
   return (
     <section className="panel stack" aria-label="Delivery jobs">
-      {jobs.isPending && <Loading label="Loading delivery jobs…" />}
+      {jobs.isPending && <StudioLoading label="Loading delivery jobs…" />}
       {jobs.error && <Feedback error={jobs.error} retry={jobs.refetch} />}
       {jobs.data?.length === 0 && <Empty>No delivery jobs.</Empty>}
       {jobs.data?.map((j) => (

@@ -1,9 +1,10 @@
+import { StudioLoading } from '../studio/StudioLoading'
 import { Checkbox } from '../studio/ui/checkbox'
 import { NativeSelect } from '../studio/ui/native-select'
 import { Card, CardContent } from '../studio/ui/card'
 import { useSearchParams } from 'react-router-dom'
 import { api } from '@shefin/api-client'
-import { Loading, Form, Field, Feedback, Empty, useData } from '@shefin/ui'
+import { Form, Field, Feedback, Empty, useData } from '@shefin/ui'
 type Row = Record<string, string | boolean | number>
 /** Reuse record browsing for collections that share the same admin list API. */
 export function Records({ name }: { name: string }) {
@@ -83,7 +84,7 @@ export function Records({ name }: { name: string }) {
         </Form>
       )}
       {q.isPending ? (
-        <Loading label="Loading…" />
+        <StudioLoading label="Loading…" />
       ) : q.error ? (
         <Feedback error={q.error} />
       ) : q.data.length ? (

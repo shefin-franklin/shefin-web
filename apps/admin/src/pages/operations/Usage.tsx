@@ -1,4 +1,5 @@
-import { useData, Feedback, Empty, Loading } from '@shefin/ui'
+import { StudioLoading } from '../../studio/StudioLoading'
+import { useData, Feedback, Empty } from '@shefin/ui'
 
 /** Show aggregate service budgets while omitting per-recipient OTP counters. */
 export function Usage() {
@@ -9,7 +10,7 @@ export function Usage() {
   return (
     <section className="panel stack" aria-label="Service quotas">
       {q.isPending ? (
-        <Loading label="Loading service usage…" />
+        <StudioLoading label="Loading service usage…" />
       ) : q.error ? (
         <Feedback error={q.error} retry={q.refetch} />
       ) : !q.data?.budgets.some((budget) => !budget._id.startsWith('otp:')) &&

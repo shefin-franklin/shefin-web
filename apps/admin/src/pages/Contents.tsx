@@ -1,3 +1,4 @@
+import { StudioLoading } from '../studio/StudioLoading'
 import { Checkbox } from '../studio/ui/checkbox'
 import { NativeSelect } from '../studio/ui/native-select'
 import { Input } from '../studio/ui/input'
@@ -5,7 +6,7 @@ import { Button } from '../studio/ui/button'
 import { useState, lazy, Suspense } from 'react'
 import { useParams, useSearchParams } from 'react-router-dom'
 import { api } from '@shefin/api-client'
-import { Loading, Form, Feedback, Empty, useData } from '@shefin/ui'
+import { Form, Feedback, Empty, useData } from '@shefin/ui'
 import type { Entry } from '@shefin/types'
 const Editor = lazy(() => import('./Editor').then((m) => ({ default: m.Editor })))
 const statusOptions = {
@@ -42,7 +43,7 @@ function Entries({ kind, status }: { kind: string; status: string }) {
         new URLSearchParams({ page: String(page), q: search, ...(status && { status }) }),
     )
   return edit || creating ? (
-    <Suspense fallback={<Loading label="Loading editor…" />}>
+    <Suspense fallback={<StudioLoading label="Loading editor…" />}>
       <Editor
         kind={kind}
         entry={edit === 'new' || !edit ? undefined : edit}
@@ -102,6 +103,8 @@ function Entries({ kind, status }: { kind: string; status: string }) {
       </div>
       {q.error ? (
         <Feedback error={q.error} />
+      ) : q.isPending ? (
+        <StudioLoading label="Loading entries…" />
       ) : q.data?.length ? (
         q.data.map((e) => (
           <div className="listitem" key={e._id}>
@@ -154,13 +157,7 @@ function Entries({ kind, status }: { kind: string; status: string }) {
           </div>
         ))
       ) : (
-        <Empty>
-          {q.isPending
-            ? 'Loading entries…'
-            : status || search
-              ? 'No matching entries.'
-              : 'No entries yet.'}
-        </Empty>
+        <Empty>{status || search ? 'No matching entries.' : 'No entries yet.'}</Empty>
       )}
       {selected.length > 0 && (
         <Form

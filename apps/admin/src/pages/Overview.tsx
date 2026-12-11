@@ -1,3 +1,4 @@
+import { StudioLoading } from '../studio/StudioLoading'
 import { Badge } from '../studio/ui/badge'
 import { Button } from '../studio/ui/button'
 import { Card, CardContent } from '../studio/ui/card'
@@ -19,7 +20,7 @@ import {
   RefreshCw,
   Users,
 } from 'lucide-react'
-import { Empty, Feedback, Loading } from '@shefin/ui'
+import { Empty, Feedback } from '@shefin/ui'
 import { useDashboard } from '../hooks/useDashboard'
 import { ContentCharts } from '../components/ContentCharts'
 import './overview.css'
@@ -96,7 +97,7 @@ export function Overview() {
       {totals.error ? (
         <Feedback error={totals.error} retry={() => void totals.refetch()} />
       ) : !totals.data ? (
-        <Loading label="Loading overview…" />
+        <StudioLoading label="Loading overview…" />
       ) : (
         <div className="overview-metrics" role="group" aria-label="Workspace totals">
           {metrics.map(({ key, label, to, Icon }) => (
@@ -125,7 +126,7 @@ export function Overview() {
               {totals.error ? (
                 <Feedback error={totals.error} />
               ) : !totals.data ? (
-                <Loading label="Loading editorial queue…" />
+                <StudioLoading label="Loading editorial queue…" />
               ) : (
                 <ul className="overview-rows">
                   {queues.map(({ key, label, to, Icon }) => (
@@ -158,7 +159,7 @@ export function Overview() {
               {posts.error ? (
                 <Feedback error={posts.error} />
               ) : posts.isPending ? (
-                <Loading label="Loading recent posts…" />
+                <StudioLoading label="Loading recent posts…" />
               ) : !posts.data.length ? (
                 <Empty>No posts yet.</Empty>
               ) : (
@@ -190,7 +191,7 @@ export function Overview() {
       {week.error ? (
         <Feedback error={week.error} retry={() => void week.refetch()} />
       ) : !weekly ? (
-        <Loading label="Loading activity…" />
+        <StudioLoading label="Loading activity…" />
       ) : (
         <div className="overview-activity">
           <Card className="overview-panel">

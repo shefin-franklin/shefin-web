@@ -1,3 +1,4 @@
+import { StudioLoading } from '../studio/StudioLoading'
 import { NativeSelect } from '../studio/ui/native-select'
 import { Card, CardContent } from '../studio/ui/card'
 import {
@@ -12,7 +13,7 @@ import {
   YAxis,
   Tooltip,
 } from 'recharts'
-import { Empty, Feedback, Loading } from '@shefin/ui'
+import { Empty, Feedback } from '@shefin/ui'
 import type { Entry } from '@shefin/types'
 import type { UseQueryResult } from '@tanstack/react-query'
 
@@ -73,7 +74,7 @@ export function ContentCharts({
             {traffic.error ? (
               <Feedback error={traffic.error} />
             ) : traffic.isPending ? (
-              <Loading />
+              <StudioLoading />
             ) : !traffic.data?.length ? (
               <Empty>No page views in this period.</Empty>
             ) : (
@@ -118,7 +119,7 @@ export function ContentCharts({
             {posts.error ? (
               <Feedback error={posts.error} />
             ) : posts.isPending ? (
-              <Loading />
+              <StudioLoading />
             ) : !categories.length ? (
               <Empty>No articles to categorize.</Empty>
             ) : (

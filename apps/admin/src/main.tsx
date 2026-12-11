@@ -6,11 +6,11 @@ import { Textarea } from './studio/ui/textarea'
 import '@fontsource-variable/geist'
 import '@fontsource-variable/geist-mono'
 import { FormControls, Shell } from '@shefin/ui'
-import './theme.css'
+import { StudioLoading } from './studio/StudioLoading'
 /** Keep shared forms wired to the Studio controls and theme. */
 const App = lazy(() => import('./App'))
 createRoot(document.getElementById('root')!).render(
-  <Shell site="admin">
+  <Shell site="admin" loadingFallback={<StudioLoading screen label="Loading Studio…" />}>
     <FormControls.Provider value={{ Submit: Button, Input, Textarea }}>
       <App />
     </FormControls.Provider>

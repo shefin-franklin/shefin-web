@@ -190,13 +190,18 @@ function Layout({ site, children, headerActions }: ShellProps) {
     </>
   )
 }
-export function Shell({ site, children, headerActions }: ShellProps) {
+export function Shell({
+  site,
+  children,
+  headerActions,
+  loadingFallback,
+}: ShellProps & { loadingFallback?: ReactNode }) {
   return (
     <Boundary>
       <QueryClientProvider client={client}>
         <BrowserRouter>
           {site === 'admin' ? (
-            <Suspense fallback={<Loading />}>{children}</Suspense>
+            <Suspense fallback={loadingFallback ?? <Loading />}>{children}</Suspense>
           ) : (
             <Layout site={site} headerActions={headerActions}>
               {children}

@@ -1,11 +1,12 @@
 import { NativeSelect } from './ui/native-select'
-import { useEffect, useState, type ReactNode } from 'react'
+import { Suspense, useEffect, useState, type ReactNode } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { SunMoon } from 'lucide-react'
 import type { Identity } from '@shefin/types'
 import { WorkspaceSidebar } from './navigation/WorkspaceSidebar'
 import { SidebarInset, SidebarProvider, SidebarTrigger } from './ui/sidebar'
 import { Button } from './ui/button'
+import { StudioLoading } from './StudioLoading'
 import { Separator } from './ui/separator'
 import { pageLabel, workspaceGroups } from './navigation/items'
 
@@ -17,12 +18,14 @@ export function WorkspaceShell({
   children: ReactNode
   user: Pick<Identity, 'name' | 'email'>
 }) {
-  const [preset, setPreset] = useState(() => localStorage.getItem('studio-preset') || 'default')
+  const [preset, setPreset] = useState(
+    () => document.documentElement.dataset.themePreset || 'default',
+  )
   useEffect(() => {
     // Apply theme tokens at the root so portaled menus use the same preset.
     document.documentElement.dataset.themePreset = preset
   }, [preset])
-  const [theme, setTheme] = useState(() => localStorage.getItem('theme') || 'system')
+  const [theme, setTheme] = useState(() => document.documentElement.dataset.theme || 'system')
   useEffect(() => {
     const media = matchMedia('(prefers-color-scheme: dark)')
     const apply = () => {
@@ -97,7 +100,7 @@ export function WorkspaceShell({
               <h1 className="studio-heading">{title}</h1>
             </header>
           )}
-          {children}
+          <Suspense fallback={<StudioLoading />}>{children}</Suspense>
         </main>
       </SidebarInset>
     </SidebarProvider>

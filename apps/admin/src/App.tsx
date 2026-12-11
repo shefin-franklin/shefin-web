@@ -1,10 +1,11 @@
+import { StudioLoading } from './studio/StudioLoading'
 import { Button } from './studio/ui/button'
 import { WorkspaceRoutes } from './WorkspaceRoutes'
 import { WorkspaceShell } from './studio/WorkspaceShell'
 import { Shield } from 'lucide-react'
 import { useEffect } from 'react'
 import { loginLink } from '@shefin/auth-client'
-import { Loading, Feedback, Title, useData } from '@shefin/ui'
+import { Feedback, Title, useData } from '@shefin/ui'
 import type { Identity } from '@shefin/types'
 /** Require a privileged session and MFA when enabled before mounting the dashboard. */
 export default function App() {
@@ -12,7 +13,7 @@ export default function App() {
   useEffect(() => {
     if ((me.error as { status?: number } | null)?.status === 401) location.replace(loginLink())
   }, [me.error])
-  if (me.isPending) return <Loading label="Checking access…" />
+  if (me.isPending) return <StudioLoading screen label="Checking access…" />
   if (!me.data || (me.data.mfaEnabled !== false && !me.data.mfa) || me.data.role === 'user')
     return (
       <main className="studio-access">
