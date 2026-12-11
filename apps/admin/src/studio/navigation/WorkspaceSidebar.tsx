@@ -69,48 +69,57 @@ function WorkspaceAccount({ user }: { user: SidebarUser }) {
               className={sidebarPopup + ' studio-account-popup'}
               side={isMobile ? 'top' : 'right'}
               align="end"
-              sideOffset={8}
+              sideOffset={12}
               collisionPadding={12}
             >
               <DropdownMenu.Label className="studio-account-popup-heading">
-                <strong>{name}</strong>
-                <span>{user.email}</span>
+                <span className="studio-account-popup-avatar" aria-hidden="true">
+                  {initials}
+                </span>
+                <span className="studio-account-popup-identity">
+                  <strong>{name}</strong>
+                  <span className="studio-account-popup-description">{user.email}</span>
+                </span>
               </DropdownMenu.Label>
-              <DropdownMenu.Separator className="my-1 h-px bg-border" />
-              {[
-                {
-                  label: 'Account',
-                  description: 'Profile and preferences',
-                  path: '/account',
-                  Icon: CircleUser,
-                },
-                {
-                  label: 'Account security',
-                  description: 'Password and authenticator',
-                  path: '/account/security',
-                  Icon: ShieldCheck,
-                },
-                {
-                  label: 'Active sessions',
-                  description: 'Manage signed-in devices',
-                  path: '/account/sessions',
-                  Icon: Monitor,
-                },
-              ].map(({ label, description, path, Icon }) => (
-                <DropdownMenu.Item
-                  key={path}
-                  asChild
-                  className={sidebarPopupItem + ' studio-account-popup-item'}
-                >
-                  <a href={origins.auth + path} aria-label={label}>
-                    <Icon size={17} aria-hidden="true" />
-                    <span>
-                      <strong>{label}</strong>
-                      <span className="studio-account-popup-description">{description}</span>
-                    </span>
-                  </a>
-                </DropdownMenu.Item>
-              ))}
+              <DropdownMenu.Separator className="studio-account-popup-divider" />
+              <DropdownMenu.Group className="studio-account-popup-links">
+                {[
+                  {
+                    label: 'Account',
+                    description: 'Profile and preferences',
+                    path: '/account',
+                    Icon: CircleUser,
+                  },
+                  {
+                    label: 'Account security',
+                    description: 'Password and authenticator',
+                    path: '/account/security',
+                    Icon: ShieldCheck,
+                  },
+                  {
+                    label: 'Active sessions',
+                    description: 'Manage signed-in devices',
+                    path: '/account/sessions',
+                    Icon: Monitor,
+                  },
+                ].map(({ label, description, path, Icon }) => (
+                  <DropdownMenu.Item
+                    key={path}
+                    asChild
+                    className={sidebarPopupItem + ' studio-account-popup-item'}
+                  >
+                    <a href={origins.auth + path} aria-label={label}>
+                      <span className="studio-account-popup-icon" aria-hidden="true">
+                        <Icon size={16} />
+                      </span>
+                      <span className="studio-account-popup-copy">
+                        <strong>{label}</strong>
+                        <span className="studio-account-popup-description">{description}</span>
+                      </span>
+                    </a>
+                  </DropdownMenu.Item>
+                ))}
+              </DropdownMenu.Group>
             </DropdownMenu.Content>
           </DropdownMenu.Portal>
         </DropdownMenu.Root>
