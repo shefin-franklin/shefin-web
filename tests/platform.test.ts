@@ -585,6 +585,7 @@ describe.sequential('centralized platform', () => {
       last = (await page(5).expect(200)).body.data
     expect(first.items).toHaveLength(25)
     expect(first.more).toBe(true)
+    expect(first.total).toBe(103)
     expect(last.items).toHaveLength(3)
     expect(last.more).toBe(false)
     expect(Object.keys(first.items[0]).sort()).toEqual(
@@ -598,6 +599,14 @@ describe.sequential('centralized platform', () => {
     expect(filtered.body.data.items.map((u: { email: string }) => u.email)).toEqual([
       'member+0@example.invalid',
     ])
+    expect(filtered.body.data.total).toBe(1)
+    const oldest = await read(
+      '/admin/users/directory?q=member%2B&sort=oldest',
+      'admin',
+      root,
+    ).expect(200)
+    expect(oldest.body.data.items[0]._id).toBe(last.items.at(-1)._id)
+    await read('/admin/users/directory?sort=unknown', 'admin', root).expect(400)
     await read('/admin/users/directory?status=unknown', 'admin', root).expect(400)
     await read('/admin/users/directory', 'admin', cookie).expect(403)
     expect(Array.isArray((await read('/admin/users', 'admin', root)).body.data)).toBe(true)

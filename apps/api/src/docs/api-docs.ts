@@ -120,6 +120,11 @@ for (const [tag, endpoints] of Object.entries(groups))
               { in: 'query', name: 'page', schema: { type: 'integer', minimum: 1, default: 1 } },
               {
                 in: 'query',
+                name: 'sort',
+                schema: { type: 'string', enum: ['newest', 'oldest'], default: 'newest' },
+              },
+              {
+                in: 'query',
                 name: 'q',
                 description: 'Literal name or email search',
                 schema: { type: 'string', maxLength: 120 },

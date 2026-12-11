@@ -165,9 +165,10 @@ services.post('/admin/inbox/:id/reply', async (req, res) => {
 })
 services.get(['/admin/users', '/admin/users/directory'], async (req, res) => {
   const directory = req.path.endsWith('/directory')
-  const { q, status, page } = z
+  const { q, status, page, sort } = z
     .object({
       q: z.string().trim().max(120).default(''),
+      sort: z.enum(['newest', 'oldest']).default('newest'),
       status: z.enum(['all', 'verified', 'unverified', 'active', 'suspended']).default('all'),
       page: z.coerce.number().int().min(1).max(100000).default(1),
     })
@@ -183,13 +184,17 @@ services.get(['/admin/users', '/admin/users/directory'], async (req, res) => {
     ...(status === 'suspended' || status === 'active' ? { suspended: status === 'suspended' } : {}),
   }
   const size = directory ? 25 : 100
-  const rows = await User.find(filter)
-    .select('name email role suspended verified createdAt')
-    .sort({ createdAt: -1, _id: -1 })
-    .skip((page - 1) * size)
-    .limit(size + (directory ? 1 : 0))
-    .lean()
-  ok(res, directory ? { items: rows.slice(0, size), more: rows.length > size } : rows)
+  const direction = sort === 'oldest' ? 1 : -1
+  const [rows, total] = await Promise.all([
+    User.find(filter)
+      .select('name email role suspended verified createdAt')
+      .sort({ createdAt: direction, _id: direction })
+      .skip((page - 1) * size)
+      .limit(size + (directory ? 1 : 0))
+      .lean(),
+    directory ? User.countDocuments(filter) : undefined,
+  ])
+  ok(res, directory ? { items: rows.slice(0, size), more: rows.length > size, total } : rows)
 })
 services.patch('/admin/users/:id', async (req, res) => {
   if (Date.now() - res.locals.session.reauth.getTime() > 300000)
