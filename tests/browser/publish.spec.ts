@@ -139,8 +139,8 @@ test('privileged SSO, editor, publication and real public article', async ({ pag
   await page.getByLabel('Search by name or email').fill(device + '@example.invalid')
   await page.getByLabel('Search by name or email').press('Enter')
   await expect(
-    page.getByRole('combobox', { name: 'Account', exact: true }).locator('option'),
-  ).toHaveCount(2)
+    page.getByRole('group', { name: 'Account', exact: true }).getByRole('radio'),
+  ).toHaveCount(1)
   await page.goto('http://localhost:5276/inbox')
   await page.getByRole('searchbox', { name: 'Search inquiries' }).fill('Typography ' + device)
   await page.getByRole('button', { name: 'Apply filters' }).click()
@@ -183,4 +183,19 @@ test('privileged SSO, editor, publication and real public article', async ({ pag
   await expect(page.locator('input[autocomplete="new-password"]')).toBeVisible()
   await page.getByRole('link', { name: 'Manage sessions' }).click()
   await expect(page.getByRole('heading', { name: 'Active sessions' })).toBeVisible()
+  await page.goto('http://localhost:5276/users')
+  await page.getByRole('button', { name: 'Create account', exact: true }).click()
+  const create = page.getByRole('dialog', { name: 'Create account' })
+  await create.getByLabel('Display name').fill('Guest ' + device)
+  await create.getByLabel('Email address').fill(device + '-guest@example.invalid')
+  await create.getByLabel('Account duration').selectOption('24')
+  await create.getByLabel('Mark email as verified').check()
+  await create.getByRole('button', { name: 'Create account', exact: true }).click()
+  const guest = page.getByRole('dialog', { name: 'Manage user account' })
+  await guest.getByRole('button', { name: 'Generate access code' }).click()
+  await expect(guest.getByLabel('One-time code')).toHaveValue(/^[a-zA-Z0-9_-]{24}$/)
+  await expect(guest.getByRole('link', { name: /access-code sign-in/ })).toHaveAttribute(
+    'href',
+    /\/access-code$/,
+  )
 })

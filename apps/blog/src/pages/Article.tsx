@@ -166,11 +166,15 @@ function Article({ entry: e }: { entry: Entry }) {
         </details>
       )}
       <div className="journal-prose" ref={ref} dangerouslySetInnerHTML={{ __html: html }} />
-      {e.tags.map((t) => (
-        <Link key={t} to={'/tag/' + encodeURIComponent(t)}>
-          #{t}{' '}
-        </Link>
-      ))}
+      {e.tags.length > 0 && (
+        <nav className="journal-article-tags" aria-label="Article tags">
+          {e.tags.map((tag) => (
+            <Link key={tag} to={'/tag/' + encodeURIComponent(tag)}>
+              #{tag}
+            </Link>
+          ))}
+        </nav>
+      )}
       <div className="actions journal-engagement">
         {me.data ? (
           <>

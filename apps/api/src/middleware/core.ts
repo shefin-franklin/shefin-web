@@ -56,7 +56,11 @@ export async function identity(req: Request) {
   )
   if (!session) fail(401, 'Your session expired. Sign in again.')
   const user = await User.findOne({ _id: session.user, suspended: false, verified: true })
-  if (!user || (user.authVersion || 0) !== (session.authVersion || 0))
+  if (
+    !user ||
+    (user.temporaryUntil && user.temporaryUntil <= now) ||
+    (user.authVersion || 0) !== (session.authVersion || 0)
+  )
     fail(401, 'Sign in to continue.')
   return { user, session }
 }

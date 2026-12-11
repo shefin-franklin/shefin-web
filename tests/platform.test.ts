@@ -706,6 +706,53 @@ describe.sequential('centralized platform', () => {
     expect(await Audit.exists({ action: 'account.delete', target: account.id })).toBeTruthy()
   })
 
+  it('provisions a temporary reader, verifies by email link, and enforces one-time access and expiration', async () => {
+    const address = 'temporary-reader@example.invalid'
+    const input = { email: address, name: 'Temporary reader', temporaryHours: 24 }
+    await write('/admin/users', 'admin', cookie).send(input).expect(403)
+    const created = await write('/admin/users', 'admin', root).send(input).expect(200)
+    const id = created.body.data.id
+    const path = '/admin/users/' + id
+    await write(path + '/access-code', 'admin', root)
+      .send({})
+      .expect(409)
+    await write(path + '/email', 'admin', root)
+      .send({ action: 'verify' })
+      .expect(200)
+    const link = new URL(mail.at(-1)!.split('Verify email address: ')[1])
+    expect(link.origin + link.pathname).toBe(origins.auth + '/verify-email')
+    const fragment = new URLSearchParams(link.hash.slice(1))
+    expect(fragment.get('email')).toBe(address)
+    const verification = await write('/auth/verify-email', 'auth', '')
+      .send({ email: address, code: fragment.get('code') })
+      .expect(200)
+    expect(verification.headers['set-cookie']).toBeUndefined()
+    await write('/admin/assignments/' + id, 'admin', root, 'put')
+      .send({ app: 'global', role: 'author' })
+      .expect(403)
+    const first = await write(path + '/access-code', 'admin', root)
+      .send({})
+      .expect(200)
+    const latest = await write(path + '/access-code', 'admin', root)
+      .send({})
+      .expect(200)
+    expect(latest.headers['cache-control']).toContain('no-store')
+    expect(await Code.findOne({ email: address, digest: latest.body.data.code })).toBeNull()
+    await write('/auth/access-code', 'auth', '')
+      .send({ email: address, accessCode: first.body.data.code })
+      .expect(400)
+    const credentials = { email: address, accessCode: latest.body.data.code }
+    const login = await write('/auth/access-code', 'auth', '').send(credentials).expect(200)
+    const session = cookieOf(login)
+    await read('/auth/me', 'auth', session).expect(200)
+    await write('/auth/access-code', 'auth', '').send(credentials).expect(400)
+    await User.updateOne({ _id: id }, { temporaryUntil: new Date(Date.now() - 1000) })
+    await read('/auth/me', 'auth', session).expect(401)
+    await write(path + '/access-code', 'admin', root)
+      .send({})
+      .expect(409)
+  })
+
   it('stores sanitized HTML for public pages', async () => {
     const result = await write('/admin/content/pages', 'admin', root)
       .send({

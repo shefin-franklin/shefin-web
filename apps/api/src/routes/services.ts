@@ -1,3 +1,4 @@
+import { createAccessCode } from '../services/access-code.js'
 import { deleteOrdinaryAccount } from '../services/delete-account.js'
 import { issue } from '../services/verification-codes.js'
 import { getOverview } from '../controllers/overview.js'
@@ -191,7 +192,7 @@ services.get(['/admin/users', '/admin/users/directory'], async (req, res) => {
   const direction = sort === 'oldest' ? 1 : -1
   const [rows, total] = await Promise.all([
     User.find(filter)
-      .select('name email role suspended verified createdAt')
+      .select('name email role suspended verified createdAt temporaryUntil')
       .sort({ createdAt: direction, _id: direction })
       .skip((page - 1) * size)
       .limit(size + (directory ? 1 : 0))
@@ -210,10 +211,15 @@ const accountUpdate = z
   })
   .refine((updates) => Object.keys(updates).length > 0, 'Provide an account update.')
 
-function managedAccountId(id: unknown, locals: import('express').Response['locals']) {
-  const { actor, session } = locals
+function requireRecentSignIn(locals: import('express').Response['locals']) {
+  const { session } = locals
   if (!session.reauth || Date.now() - session.reauth.getTime() > 300000)
     fail(403, 'Sign in again to manage accounts.')
+}
+
+function managedAccountId(id: unknown, locals: import('express').Response['locals']) {
+  requireRecentSignIn(locals)
+  const { actor } = locals
   const accountId = z
     .string()
     .regex(/^[a-f0-9]{24}$/i)
@@ -221,6 +227,66 @@ function managedAccountId(id: unknown, locals: import('express').Response['local
   if (String(actor._id) === accountId.toLowerCase()) fail(403, 'Use your own account settings.')
   return accountId
 }
+
+services.post('/admin/users', limit('admin-account-create', 10), async (req, res) => {
+  requireRecentSignIn(res.locals)
+  const { actor } = res.locals
+  if (actor.role !== 'admin') fail(403, 'Administrator access required.')
+  const v = z
+    .strictObject({
+      name: z.string().trim().min(1).max(100),
+      email,
+      verified: z.boolean().default(false),
+      temporaryHours: z.union([z.literal(24), z.literal(72), z.literal(168)]).optional(),
+    })
+    .parse(req.body)
+  const credential = await hashPassword(token())
+  const account = await db.connection.transaction(async (session) => {
+    const [user] = await User.create(
+      [
+        {
+          name: v.name,
+          email: v.email,
+          verified: v.verified,
+          role: 'user',
+          password: credential,
+          ...(v.temporaryHours && {
+            temporaryUntil: new Date(Date.now() + v.temporaryHours * 3600000),
+          }),
+        },
+      ],
+      { session },
+    )
+    await Audit.create([{ user: actor._id, action: 'account.create', target: user.id }], {
+      session,
+    })
+    return { id: user.id, temporaryUntil: user.temporaryUntil }
+  })
+  ok(res, account)
+})
+
+services.post('/admin/users/:id/access-code', limit('admin-access-code', 10), async (req, res) => {
+  const id = managedAccountId(req.params.id, res.locals)
+  const { actor } = res.locals
+  if (actor.role !== 'admin') fail(403, 'Administrator access required.')
+  const result = await db.connection.transaction(async (session) => {
+    const user = await User.findOne({
+      _id: id,
+      role: 'user',
+      suspended: false,
+      verified: true,
+    }).session(session)
+    if (!user || (user.temporaryUntil && user.temporaryUntil.getTime() <= Date.now()))
+      fail(409, 'Select a verified, active account before generating a code.')
+    const grant = await createAccessCode(user, session)
+    await Audit.create([{ user: actor._id, action: 'account.access-code.create', target: id }], {
+      session,
+    })
+    return grant
+  })
+  res.set('Cache-Control', 'no-store')
+  ok(res, result)
+})
 
 services.patch('/admin/users/:id', async (req, res) => {
   const { actor } = res.locals
@@ -322,13 +388,17 @@ services.post('/admin/users/:id/email', limit('admin-account-email', 10), async 
   const { actor } = res.locals
   if (actor.role !== 'admin') fail(403, 'Administrator access required.')
   const body = accountMail.parse(req.body)
-  const user = await User.findOne({ _id: id, role: 'user' }).select('email verified suspended')
+  const user = await User.findOne({ _id: id, role: 'user' }).select(
+    'email verified suspended temporaryUntil',
+  )
   if (!user) fail(404, 'User account unavailable.')
   if (body.action === 'message') {
     await mail(user.email, body.subject, body.message, 'admin-message')
   } else {
     if (user.suspended) fail(409, 'Reactivate this account before sending a sign-in email.')
     if (body.action === 'verify' && user.verified) fail(409, 'This email is already verified.')
+    if (body.action === 'reset' && user.temporaryUntil)
+      fail(409, 'Temporary accounts sign in using access codes.')
     if (body.action === 'reset' && !user.verified)
       fail(409, 'Verify this email before sending a reset link.')
     if (!(await issue(user.email, body.action)))

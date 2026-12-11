@@ -20,6 +20,7 @@ for (const [route, purpose] of [
 auth.post('/verify-email', controller.verifyEmail)
 auth.post('/reset-password', controller.resetPassword)
 auth.post('/login', limit('password-login', 20), controller.passwordLogin)
+auth.post('/access-code', limit('access-code', 10), controller.accessCodeLogin)
 auth.post('/email-login/confirm', limit('email-confirm', 20), controller.confirmEmailLogin)
 auth.use('/github', githubAuth)
 auth.post('/logout', controller.logout)

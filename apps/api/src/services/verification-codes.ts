@@ -27,8 +27,14 @@ export async function issue(address: string, purpose: string) {
     if ((e as { code: number }).code === 11000) return false
     throw e
   }
-  const resetLink = new URL('/reset-password', origins.auth)
-  resetLink.hash = new URLSearchParams({ email: address, code: otp }).toString()
+  const action =
+    purpose === 'verify'
+      ? { path: '/verify-email', label: 'Verify email address' }
+      : purpose === 'reset'
+        ? { path: '/reset-password', label: 'Reset your password' }
+        : undefined
+  const link = action ? new URL(action.path, origins.auth) : undefined
+  if (link) link.hash = new URLSearchParams({ email: address, code: otp }).toString()
   try {
     await mail(
       address,
@@ -43,7 +49,7 @@ export async function issue(address: string, purpose: string) {
         Math.ceil(Number(process.env.OTP_TTL_SECONDS || 300) / 60) +
         ' minutes.',
       'account',
-      purpose === 'reset' ? { url: resetLink.href, label: 'Reset your password' } : undefined,
+      action && link ? { url: link.href, label: action.label } : undefined,
     )
   } catch (error) {
     if ((error as { deliveryRejected?: boolean }).deliveryRejected)

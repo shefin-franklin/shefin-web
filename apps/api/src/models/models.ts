@@ -14,6 +14,7 @@ export const User = model(
       verified: { type: Boolean, default: false },
       role: { type: String, default: 'user' },
       suspended: { type: Boolean, default: false },
+      temporaryUntil: Date,
       totp: String,
       pendingTotp: String,
       pendingTotpUntil: Date,

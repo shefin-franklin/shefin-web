@@ -6,6 +6,7 @@ import { email, password } from '../../../../packages/validation/src/index.js'
 import { deleteOrdinaryAccount } from '../services/delete-account.js'
 import { User, Session, Interaction, Application, Comment, db } from '../models/models.js'
 import { origins, cookie, prod, token, digest, fail, identity, ok } from '../middleware/core.js'
+import { accessPurpose } from '../services/access-code.js'
 import { issue, consume } from '../services/verification-codes.js'
 import { signIn, publicUser } from './sign-in.js'
 import { hashPassword } from '../utils/password.js'
@@ -30,7 +31,14 @@ export async function register(req: Request, res: Response) {
 
 export const requestCode = (purpose: string) => async (req: Request, res: Response) => {
   const address = email.parse(req.body.email)
-  if (await User.exists({ email: address, suspended: false, verified: purpose !== 'verify' }))
+  if (
+    await User.exists({
+      email: address,
+      suspended: false,
+      verified: purpose !== 'verify',
+      ...(purpose !== 'verify' && { temporaryUntil: null }),
+    })
+  )
     await issue(address, purpose)
   ok(res, generic)
 }
@@ -51,7 +59,7 @@ export async function verifyEmail(req: Request, res: Response) {
     'Your email address is verified.',
     'welcome',
   )
-  if (user.role === 'user' && !user.totp) {
+  if (user.role === 'user' && !user.totp && !user.temporaryUntil) {
     await signIn(req, res, user)
     return
   }
@@ -63,7 +71,7 @@ export async function resetPassword(req: Request, res: Response) {
   const hash = await hashPassword(v.password)
   await consume(v.email, 'reset', v.code)
   const u = await User.findOneAndUpdate(
-    { email: v.email, verified: true },
+    { email: v.email, verified: true, temporaryUntil: null },
     { $set: { password: hash }, $inc: { authVersion: 1 } },
   )
   if (u) {
@@ -109,6 +117,30 @@ export async function confirmEmailLogin(req: Request, res: Response) {
   const user = await User.findOne({ email: v.email, verified: true, suspended: false })
   if (!user) fail(401, 'Sign-in unavailable.')
   await signIn(req, res, user, v.code)
+}
+
+export async function accessCodeLogin(req: Request, res: Response) {
+  const v = z
+    .strictObject({
+      email,
+      accessCode: z.string().regex(/^[a-zA-Z0-9_-]{24}$/),
+      code: z
+        .string()
+        .regex(/^\d{6}$|^[a-zA-Z0-9_-]{16}$/)
+        .optional(),
+    })
+    .parse(req.body)
+  const user = await User.findOne({
+    email: v.email,
+    role: 'user',
+    verified: true,
+    suspended: false,
+  })
+  if (!user || (user.temporaryUntil && user.temporaryUntil.getTime() <= Date.now()))
+    fail(400, 'Invalid or expired code.')
+  if (user.totp && !v.code) fail(401, 'An authenticator code is required.')
+  await consume(v.email, accessPurpose(user), v.accessCode)
+  await signIn(req, res, user, v.code, true)
 }
 
 export async function logout(req: Request, res: Response) {

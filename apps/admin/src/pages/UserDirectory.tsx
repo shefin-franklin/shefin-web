@@ -1,3 +1,4 @@
+import { CreateAccount } from '../components/CreateAccount'
 import { AccountEditor } from '../components/AccountEditor'
 import type { Identity } from '@shefin/types'
 import { StudioLoading } from '../studio/StudioLoading'
@@ -17,6 +18,7 @@ interface Account {
   role: string
   suspended: boolean
   verified: boolean
+  temporaryUntil?: string
   createdAt?: string
 }
 
@@ -26,7 +28,9 @@ export function UserDirectory({ picker = false }: { picker?: boolean }) {
     [status, setStatus] = useState('all'),
     [sort, setSort] = useState('newest'),
     [page, setPage] = useState(1),
-    [selected, setSelected] = useState(''),
+    [selected, setSelected] = useState<Account>(),
+    [creating, setCreating] = useState(false),
+    [newAccount, setNewAccount] = useState(false),
     [editing, setEditing] = useState<Account | null>(null),
     [notice, setNotice] = useState('')
   const editTrigger = useRef<HTMLButtonElement>(null)
@@ -38,7 +42,7 @@ export function UserDirectory({ picker = false }: { picker?: boolean }) {
   const [input, setInput] = useState('')
   const resetPage = () => {
     setPage(1)
-    setSelected('')
+    setSelected(undefined)
   }
   const applySearch = () => {
     setSearch(input.trim())
@@ -55,10 +59,37 @@ export function UserDirectory({ picker = false }: { picker?: boolean }) {
   const Toolbar = picker ? 'div' : 'form'
   return (
     <section className="stack">
+      {!picker && actor.data?.role === 'admin' && (
+        <div className="studio-account-create">
+          <Button
+            type="button"
+            onClick={(event) => {
+              editTrigger.current = event.currentTarget
+              setCreating(true)
+            }}
+          >
+            Create account
+          </Button>
+        </div>
+      )}
+      {creating && (
+        <CreateAccount
+          close={() => setCreating(false)}
+          onCreated={(account) => {
+            setCreating(false)
+            setNewAccount(true)
+            setNotice('Account created.')
+            setEditing({ ...account, role: 'user', suspended: false })
+            void query.refetch()
+          }}
+        />
+      )}
+      {picker && <input type="hidden" name="user" value={selected?._id || ''} />}
       {editing && (
         <AccountEditor
           key={editing._id}
           account={editing}
+          initialSection={newAccount ? (editing.verified ? 'access' : 'email') : 'profile'}
           close={() => setEditing(null)}
           restoreFocus={() => {
             if (editTrigger.current?.isConnected) editTrigger.current.focus()
@@ -156,22 +187,30 @@ export function UserDirectory({ picker = false }: { picker?: boolean }) {
       ) : !query.data.items.length ? (
         <Empty>No matching accounts.</Empty>
       ) : picker ? (
-        <label>
-          Account
-          <NativeSelect
-            required
-            name="user"
-            value={selected}
-            onChange={(e) => setSelected(e.target.value)}
-          >
-            <option value="">Select an account</option>
-            {query.data.items.map((u) => (
-              <option key={u._id} value={u._id}>
-                {u.name} · {u.email}
-              </option>
-            ))}
-          </NativeSelect>
-        </label>
+        <fieldset className="studio-account-picker">
+          <legend>Account</legend>
+          {selected && (
+            <p className="studio-account-selection">
+              Selected <strong>{selected.name}</strong> · {selected.email}
+            </p>
+          )}
+          {query.data.items.map((u) => (
+            <label className="studio-account-choice" key={u._id}>
+              <input
+                type="radio"
+                name="account-choice"
+                checked={selected?._id === u._id}
+                disabled={!u.verified || u.suspended || !!u.temporaryUntil || u.role === 'admin'}
+                onChange={() => setSelected(u)}
+              />
+              <span>
+                <strong>{u.name}</strong>
+                <small>{u.email}</small>
+              </span>
+              <Badge variant="outline">{u.temporaryUntil ? 'Temporary' : u.role}</Badge>
+            </label>
+          ))}
+        </fieldset>
       ) : (
         query.data.items.map((u) => (
           <article className="listitem studio-account-row" key={u._id}>
@@ -184,6 +223,13 @@ export function UserDirectory({ picker = false }: { picker?: boolean }) {
                   {u.suspended ? 'Suspended' : 'Active'}
                 </Badge>
                 <Badge variant="outline">{u.verified ? 'Verified' : 'Unverified'}</Badge>
+                {u.temporaryUntil && (
+                  <Badge variant="outline">
+                    {Date.parse(u.temporaryUntil) <= Date.now()
+                      ? 'Expired'
+                      : 'Temporary until ' + new Date(u.temporaryUntil).toLocaleDateString()}
+                  </Badge>
+                )}
                 {u.createdAt && (
                   <time dateTime={u.createdAt}>
                     Joined {new Date(u.createdAt).toLocaleDateString()}
@@ -199,6 +245,7 @@ export function UserDirectory({ picker = false }: { picker?: boolean }) {
                     variant="outline"
                     onClick={(event) => {
                       editTrigger.current = event.currentTarget
+                      setNewAccount(false)
                       setNotice('')
                       setEditing(u)
                     }}
@@ -222,7 +269,6 @@ export function UserDirectory({ picker = false }: { picker?: boolean }) {
           </article>
         ))
       )}
-      {picker && !query.data?.items.length && <input name="user" type="hidden" value="" />}
       <div className="actions">
         <Button
           variant="outline"
@@ -230,7 +276,6 @@ export function UserDirectory({ picker = false }: { picker?: boolean }) {
           disabled={page === 1}
           onClick={() => {
             setPage(page - 1)
-            setSelected('')
           }}
         >
           Previous
@@ -242,7 +287,6 @@ export function UserDirectory({ picker = false }: { picker?: boolean }) {
           disabled={!query.data?.more}
           onClick={() => {
             setPage(page + 1)
-            setSelected('')
           }}
         >
           Next

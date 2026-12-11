@@ -672,3 +672,75 @@
   background: var(--destructive);
   color: var(--destructive-foreground, white);
 }
+
+.studio-account-create {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.studio-account-picker {
+  min-width: 0;
+  display: grid;
+  gap: 0.4rem;
+  padding: 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.studio-account-picker legend {
+  padding-inline: 0.3rem;
+  font-weight: 600;
+}
+
+.studio-account-picker .studio-account-choice {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.65rem;
+  border: 1px solid transparent;
+  border-radius: calc(var(--radius) - 2px);
+  cursor: pointer;
+}
+
+.studio-account-choice:has(:checked) {
+  border-color: var(--ring);
+  background: var(--accent);
+}
+
+.studio-account-choice:has(:disabled) {
+  opacity: 0.7;
+  cursor: default;
+}
+
+.studio-account-choice small {
+  display: block;
+  color: var(--muted-foreground);
+  overflow-wrap: anywhere;
+}
+
+.studio-account-selection {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.studio-account-dialog .studio-account-check {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.studio-account-choice input,
+.studio-account-check input {
+  width: 1rem;
+  height: 1rem;
+  accent-color: var(--primary);
+}
+
+.studio-account-grant {
+  display: grid;
+  gap: 0.65rem;
+  padding: 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}

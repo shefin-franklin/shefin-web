@@ -15,6 +15,7 @@ export const authRoutes: Record<string, string> = {
   'reset-password': 'Reset password',
   resend: 'Resend verification code',
   'verify-login': 'Sign in with MFA',
+  'access-code': 'Sign in with an access code',
 }
 export function SignIn() {
   const location = useLocation()
@@ -22,10 +23,13 @@ export function SignIn() {
     navigate = useNavigate(),
     [p] = useSearchParams(),
     client = useQueryClient()
-  const reset = new URLSearchParams(route === 'reset-password' ? location.hash.slice(1) : '')
+  const reset = new URLSearchParams(
+    ['reset-password', 'verify-email'].includes(route) ? location.hash.slice(1) : '',
+  )
   const resetCode = reset.get('code') || ''
   const login = route === 'login' || route === 'verify-login'
   const destination = destinationParams(p)
+  const access = route === 'access-code'
   const verify = route === 'verify-email'
   const linkTo = (path: string) => authPath(path, destination)
   return (
@@ -34,9 +38,11 @@ export function SignIn() {
       description={
         verify
           ? 'Enter the six-digit code sent to your email.'
-          : login
-            ? 'Sign in to your Shefin.dev account.'
-            : undefined
+          : access
+            ? 'Enter the one-time code provided by your administrator.'
+            : login
+              ? 'Sign in to your Shefin.dev account.'
+              : undefined
       }
     >
       <Form
@@ -49,10 +55,10 @@ export function SignIn() {
             'POST',
             {
               ...body,
-              ...(login ? { code: body.code || undefined } : {}),
+              ...(login || access ? { code: body.code || undefined } : {}),
             },
           )
-          if (login || (verify && typeof result === 'object' && result?.id)) {
+          if (login || access || (verify && typeof result === 'object' && result?.id)) {
             await client.invalidateQueries()
             await finishSignIn(destination)
           } else if (['register', 'resend', 'forgot-password'].includes(route)) {
@@ -61,7 +67,7 @@ export function SignIn() {
             navigate(
               authPath(route === 'forgot-password' ? '/reset-password' : '/verify-email', params),
             )
-          } else navigate(linkTo('/login'), { replace: route === 'reset-password' })
+          } else navigate(linkTo('/login'), { replace: verify || route === 'reset-password' })
           return result
         }}
       >
@@ -85,16 +91,30 @@ export function SignIn() {
             />
           </label>
         )}
-        {(login || route === 'verify-email' || route === 'reset-password') && (
+        {access && (
           <label>
-            {login ? 'Authenticator or recovery code (if enabled)' : 'Six-digit email code'}
+            Access code
+            <input
+              name="accessCode"
+              autoComplete="one-time-code"
+              minLength={24}
+              maxLength={24}
+              required
+            />
+          </label>
+        )}
+        {(login || access || route === 'verify-email' || route === 'reset-password') && (
+          <label>
+            {login || access
+              ? 'Authenticator or recovery code (if enabled)'
+              : 'Six-digit email code'}
             <input
               inputMode="numeric"
               autoComplete="one-time-code"
-              pattern={login ? '[0-9]{6}|[a-zA-Z0-9_\\-]{16}' : '[0-9]{6}'}
+              pattern={login || access ? '[0-9]{6}|[a-zA-Z0-9_\\-]{16}' : '[0-9]{6}'}
               name="code"
               defaultValue={/^\d{6}$/.test(resetCode) ? resetCode : undefined}
-              required={!login}
+              required={!login && !access}
             />
           </label>
         )}
@@ -104,6 +124,7 @@ export function SignIn() {
           <>
             <GithubStart />
             <Link to={linkTo('/email-login')}>Sign in by email code</Link>
+            <Link to={linkTo('/access-code')}>Use an administrator access code</Link>
             <Link to={linkTo('/register')}>Create an account</Link>
             <Link to={linkTo('/forgot-password')}>Forgot password?</Link>
           </>

@@ -25,8 +25,10 @@ export function Browse() {
   }
   const q = useEntries('posts', '?' + search.toString()),
     popular = useEntries('posts', '?sort=popular', home),
-    series = useEntries('series', '', home)
+    series = useEntries('series', '', home),
+    categories = useEntries('categories', '', true)
   const title =
+    categories.data?.items.find((entry) => facet === 'category' && entry.slug === slug)?.title ||
     slug ||
     { archive: 'Archive', posts: 'All articles', search: 'Search articles' }[facet] ||
     'The journal'
@@ -134,6 +136,26 @@ export function Browse() {
           </section>
         </div>
         <aside className="journal-rail" aria-label="More from the journal">
+          {Boolean(categories.data?.items.length) && (
+            <nav
+              className="journal-section journal-results journal-topics"
+              aria-label="Journal topics"
+            >
+              <h2>Topics</h2>
+              <Link to="/posts" aria-current={facet === 'posts' ? 'page' : undefined}>
+                All articles
+              </Link>
+              {categories.data?.items.slice(0, 8).map((category) => (
+                <Link
+                  key={category._id}
+                  to={'/category/' + encodeURIComponent(category.slug)}
+                  aria-current={facet === 'category' && slug === category.slug ? 'page' : undefined}
+                >
+                  {category.title}
+                </Link>
+              ))}
+            </nav>
+          )}
           {home && popular.data?.items.some((e) => e.views > 0) && (
             <section className="journal-section journal-results">
               <h2>Most read</h2>

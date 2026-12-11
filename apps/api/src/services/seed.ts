@@ -1,3 +1,4 @@
+import { starterContent } from './starter-content.js'
 import { Content } from '../models/models.js'
 import { owner } from '../../../../packages/config/src/index.js'
 export async function seed() {
@@ -200,6 +201,7 @@ Once you understand the cause, keep the reduced input as a regression test. A sh
       summary: 'A reference for HTML, CSS and browser APIs.',
       fields: { url: 'https://developer.mozilla.org/en-US/' },
     },
+    ...starterContent,
     {
       kind: 'pages',
       slug: 'privacy',
@@ -224,7 +226,7 @@ Once you understand the cause, keep the reduced input as a regression test. A sh
           aliases: [e.slug],
           status: 'published',
           publishAt: new Date(),
-          tags: e.tags || [],
+          tags: 'tags' in e ? e.tags || [] : [],
           commentsEnabled: false,
           order: 0,
         },

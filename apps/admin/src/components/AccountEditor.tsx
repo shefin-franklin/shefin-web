@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Dialog } from 'radix-ui'
 import { X } from 'lucide-react'
 import { Field, Form } from '@shefin/ui'
-import { api } from '@shefin/api-client'
+import { api, origins } from '@shefin/api-client'
 import { Button } from '../studio/ui/button'
 import { Input } from '../studio/ui/input'
 import { NativeSelect } from '../studio/ui/native-select'
@@ -13,6 +13,7 @@ interface EditableAccount {
   email: string
   verified: boolean
   suspended: boolean
+  temporaryUntil?: string
 }
 
 /** The server enforces recent administrator sign-in before applying sensitive changes. */
@@ -22,15 +23,20 @@ export function AccountEditor({
   onSaved,
   onDeleted,
   restoreFocus,
+  initialSection = 'profile',
 }: {
   account: EditableAccount
   close: () => void
   onSaved: () => void
   onDeleted: () => void
   restoreFocus: () => void
+  initialSection?: 'profile' | 'email' | 'access'
 }) {
-  const [section, setSection] = useState<'profile' | 'email' | 'sessions' | 'delete'>('profile')
-  const [emailAction, setEmailAction] = useState('message')
+  const [section, setSection] = useState<'profile' | 'email' | 'access' | 'sessions' | 'delete'>(
+    initialSection,
+  )
+  const [emailAction, setEmailAction] = useState(initialSection === 'email' ? 'verify' : 'message')
+  const [grant, setGrant] = useState<{ code: string; expires: string }>()
   const endpoint = '/admin/users/' + account._id
   return (
     <Dialog.Root
@@ -60,7 +66,7 @@ export function AccountEditor({
             </Dialog.Close>
           </div>
           <div className="studio-account-sections" role="group" aria-label="Account tools">
-            {(['profile', 'email', 'sessions', 'delete'] as const).map((item) => (
+            {(['profile', 'email', 'access', 'sessions', 'delete'] as const).map((item) => (
               <Button
                 key={item}
                 type="button"
@@ -72,6 +78,7 @@ export function AccountEditor({
                   {
                     profile: 'Profile',
                     email: 'Email',
+                    access: 'Access code',
                     sessions: 'Sessions',
                     delete: 'Delete account',
                   }[item]
@@ -147,9 +154,12 @@ export function AccountEditor({
                 >
                   <option value="message">Write a message</option>
                   <option value="verify" disabled={account.verified || account.suspended}>
-                    Send verification code
+                    Send verification link
                   </option>
-                  <option value="reset" disabled={!account.verified || account.suspended}>
+                  <option
+                    value="reset"
+                    disabled={!account.verified || account.suspended || !!account.temporaryUntil}
+                  >
                     Send password reset link
                   </option>
                 </NativeSelect>
@@ -168,6 +178,41 @@ export function AccountEditor({
               )}
             </Form>
           )}
+          {section === 'access' &&
+            (account.verified &&
+            !account.suspended &&
+            (!account.temporaryUntil || Date.parse(account.temporaryUntil) > Date.now()) ? (
+              <Form
+                label={grant ? 'Replace access code' : 'Generate access code'}
+                submit={async () => {
+                  setGrant(await api(endpoint + '/access-code', 'POST', {}))
+                  return 'Access code ready.'
+                }}
+              >
+                <p>
+                  Share this one-time code and the sign-in page privately with {account.email}.
+                  Generating another code invalidates the previous one.
+                </p>
+                {grant && (
+                  <div className="studio-account-grant">
+                    <label>
+                      One-time code
+                      <Input
+                        value={grant.code}
+                        readOnly
+                        onFocus={(event) => event.currentTarget.select()}
+                      />
+                    </label>
+                    <small>Expires {new Date(grant.expires).toLocaleString()}</small>
+                    <a href={origins.auth + '/access-code'} target="_blank" rel="noreferrer">
+                      Open access-code sign-in ↗
+                    </a>
+                  </div>
+                )}
+              </Form>
+            ) : (
+              <p>Access codes require an active account with a verified email.</p>
+            ))}
           {section === 'sessions' && (
             <Form label="Sign out all devices" submit={() => api(endpoint + '/sessions', 'DELETE')}>
               <p>

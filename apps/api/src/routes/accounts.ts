@@ -168,7 +168,8 @@ accounts.put('/admin/assignments/:id', async (req, res) => {
     })
     .parse(req.body)
   const target = await User.findOne({ _id: req.params.id, verified: true })
-  if (!target || target.role === 'admin') fail(403, 'Bootstrap administrators are managed offline.')
+  if (!target || target.role === 'admin' || target.temporaryUntil)
+    fail(403, 'Select a verified permanent account eligible for role assignments.')
   if (v.app === 'global') {
     if (
       !v.role ||

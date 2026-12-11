@@ -33,7 +33,10 @@ export async function signIn(
   res: Response,
   user: InstanceType<typeof User>,
   code?: string,
+  viaAccessCode = false,
 ) {
+  if (user.temporaryUntil && (!viaAccessCode || user.temporaryUntil.getTime() <= Date.now()))
+    fail(401, 'Temporary accounts require a current access code.')
   let mfa = false
   if (mfaEnabled() && (user.role !== 'user' || user.totp)) {
     if (!user.totp || !code) fail(401, 'An authenticator code is required.')
@@ -57,8 +60,9 @@ export async function signIn(
     }
     mfa = true
   }
-  const ms = 7 * 86400000
-  const expires = new Date(Date.now() + ms)
+  const now = Date.now()
+  const expires = new Date(Math.min(now + 7 * 86400000, user.temporaryUntil?.getTime() ?? Infinity))
+  const ms = expires.getTime() - now
   const raw = await issueSessionToken(user.id, expires)
   await Session.create({
     user: user._id,
