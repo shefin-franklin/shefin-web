@@ -363,6 +363,11 @@
   overflow-y: auto;
   padding: 0.5rem;
   border-radius: var(--radius);
+  min-width: 0;
+}
+
+.studio-account-popup[data-align-trigger] {
+  width: min(var(--radix-dropdown-menu-trigger-width), calc(100vw - 1.5rem));
 }
 
 .studio-account-popup-heading,
@@ -375,7 +380,9 @@
 }
 
 .studio-account-popup-heading {
-  padding-block: 0.65rem 0.8rem;
+  padding: 0.7rem;
+  background: var(--secondary);
+  border-radius: calc(var(--radius) - 2px);
 }
 
 .studio-account-popup-identity,
@@ -396,30 +403,38 @@
   margin-top: 0.4rem;
 }
 
-.studio-account-popup-divider {
-  height: 1px;
-  margin-inline: 0.55rem;
-  background: var(--border);
-}
-
-.studio-account-popup-avatar,
-.studio-account-popup-icon {
+.studio-account-popup-avatar {
   display: grid;
   width: 2.125rem;
   height: 2.125rem;
   place-items: center;
+  border: 1px solid var(--border);
   border-radius: calc(var(--radius) - 2px);
-  background: var(--secondary);
-  color: var(--secondary-foreground);
-}
-
-.studio-account-popup-avatar {
+  background: var(--popover);
+  color: var(--popover-foreground);
   font-size: 0.75rem;
   font-weight: 650;
 }
 
 .studio-account-popup-item {
+  grid-template-columns: 1.4rem minmax(0, 1fr) auto;
+  padding: 0.65rem 0.55rem;
   border-radius: calc(var(--radius) - 2px);
+}
+
+.studio-account-popup-icon {
+  display: grid;
+  place-items: center;
+  color: var(--muted-foreground);
+}
+
+.studio-account-popup-chevron {
+  color: var(--muted-foreground);
+}
+
+.studio-account-popup-item[data-highlighted]
+  :is(.studio-account-popup-icon, .studio-account-popup-chevron) {
+  color: var(--accent-foreground);
 }
 
 .studio-account-popup-description {

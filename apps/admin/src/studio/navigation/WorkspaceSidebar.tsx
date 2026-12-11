@@ -2,7 +2,15 @@
 import { useEffect } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { Avatar, DropdownMenu } from 'radix-ui'
-import { CircleUser, EllipsisVertical, Layers3, Monitor, ShieldCheck, X } from 'lucide-react'
+import {
+  ChevronRight,
+  CircleUser,
+  EllipsisVertical,
+  Layers3,
+  Monitor,
+  ShieldCheck,
+  X,
+} from 'lucide-react'
 import { origins } from '@shefin/api-client'
 import type { Identity } from '@shefin/types'
 import { Button } from '../ui/button'
@@ -23,7 +31,8 @@ type SidebarUser = Pick<Identity, 'name' | 'email'>
 
 // Account, security, and session settings are handled by the separate auth app.
 function WorkspaceAccount({ user }: { user: SidebarUser }) {
-  const { isMobile } = useSidebar()
+  const { isMobile, state } = useSidebar()
+  const iconRail = !isMobile && state === 'collapsed'
   const name = user.name || 'Administrator'
   const initials = name
     .trim()
@@ -67,10 +76,11 @@ function WorkspaceAccount({ user }: { user: SidebarUser }) {
           <DropdownMenu.Portal>
             <DropdownMenu.Content
               className={sidebarPopup + ' studio-account-popup'}
-              side={isMobile ? 'top' : 'right'}
-              align="end"
-              sideOffset={12}
-              collisionPadding={12}
+              side={iconRail ? 'right' : 'top'}
+              align={iconRail ? 'end' : 'start'}
+              data-align-trigger={iconRail ? undefined : ''}
+              sideOffset={8}
+              collisionPadding={8}
             >
               <DropdownMenu.Label className="studio-account-popup-heading">
                 <span className="studio-account-popup-avatar" aria-hidden="true">
@@ -81,7 +91,6 @@ function WorkspaceAccount({ user }: { user: SidebarUser }) {
                   <span className="studio-account-popup-description">{user.email}</span>
                 </span>
               </DropdownMenu.Label>
-              <DropdownMenu.Separator className="studio-account-popup-divider" />
               <DropdownMenu.Group className="studio-account-popup-links">
                 {[
                   {
@@ -116,6 +125,11 @@ function WorkspaceAccount({ user }: { user: SidebarUser }) {
                         <strong>{label}</strong>
                         <span className="studio-account-popup-description">{description}</span>
                       </span>
+                      <ChevronRight
+                        className="studio-account-popup-chevron"
+                        size={14}
+                        aria-hidden="true"
+                      />
                     </a>
                   </DropdownMenu.Item>
                 ))}
